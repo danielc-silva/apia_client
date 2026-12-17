@@ -10,16 +10,24 @@ export const ShareEventModal = ({ event, isOpen, onClose }) => {
   const [copiado, setCopiado] = useState(false);
   const [formatoAtivo, setFormatoAtivo] = useState('story');
   const [formatoBaixado, setFormatoBaixado] = useState(null);
-  const { gerarStoryEvento, gerandoStory, storyPreviewUrl, feedPreviewUrl, erroStory } =
-    useStoryGenerator();
+  const {
+    gerarStoryEvento,
+    limparPreviews,
+    gerandoStory,
+    storyPreviewUrl,
+    feedPreviewUrl,
+    erroStory,
+  } = useStoryGenerator();
 
   useEffect(() => {
     if (isOpen && event) {
       setFormatoAtivo('story');
       setFormatoBaixado(null);
       gerarStoryEvento(event, { baixarAutomaticamente: false });
+    } else if (!isOpen) {
+      limparPreviews();
     }
-  }, [isOpen, event, gerarStoryEvento]);
+  }, [isOpen, event, gerarStoryEvento, limparPreviews]);
 
   if (!event) return null;
 

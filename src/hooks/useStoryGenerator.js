@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import logoApiaSrc from '../assets/logo-apia.png';
 
 const STORY_WIDTH = 1080;
@@ -1207,6 +1207,15 @@ export function useStoryGenerator() {
   const [storyPreviewUrl, setStoryPreviewUrl] = useState(null);
   const [feedPreviewUrl, setFeedPreviewUrl] = useState(null);
   const [erroStory, setErroStory] = useState(null);
+  const geracaoIdRef = useRef(0);
+
+  const limparPreviews = useCallback(() => {
+    geracaoIdRef.current += 1;
+    setStoryPreviewUrl(null);
+    setFeedPreviewUrl(null);
+    setErroStory(null);
+    setGerandoStory(false);
+  }, []);
 
   const dispararDownloadBlob = useCallback(
     (blob, nomeBase, formato = 'story', tipo = 'adote') => {
@@ -1235,8 +1244,13 @@ export function useStoryGenerator() {
     async (pet, { baixarAutomaticamente = false, formato = 'story' } = {}) => {
       if (!pet) return null;
 
+      const idAtual = ++geracaoIdRef.current;
       setGerandoStory(true);
       setErroStory(null);
+      if (!baixarAutomaticamente) {
+        setStoryPreviewUrl(null);
+        setFeedPreviewUrl(null);
+      }
 
       try {
         if (document.fonts && document.fonts.ready) {
@@ -1249,6 +1263,8 @@ export function useStoryGenerator() {
           carregarImagemSegura(logoApiaSrc).catch(() => null),
         ]);
 
+        if (geracaoIdRef.current !== idAtual) return null;
+
         const canvasStory = desenharCanvasStory(pet, imgPet, imgLogo);
         const canvasFeed = desenharCanvasFeed(pet, imgPet, imgLogo);
 
@@ -1256,6 +1272,8 @@ export function useStoryGenerator() {
           canvasParaBlob(canvasStory),
           canvasParaBlob(canvasFeed),
         ]);
+
+        if (geracaoIdRef.current !== idAtual) return null;
 
         const dataUrlStory = canvasStory.toDataURL('image/png');
         const dataUrlFeed = canvasFeed.toDataURL('image/png');
@@ -1277,11 +1295,14 @@ export function useStoryGenerator() {
           feed: { blob: blobFeed, dataUrl: dataUrlFeed },
         };
       } catch (erro) {
+        if (geracaoIdRef.current !== idAtual) return null;
         console.error('Erro ao gerar imagem do pet:', erro);
         setErroStory(erro.message || 'Não foi possível gerar a imagem do pet.');
         return null;
       } finally {
-        setGerandoStory(false);
+        if (geracaoIdRef.current === idAtual) {
+          setGerandoStory(false);
+        }
       }
     },
     [dispararDownloadBlob]
@@ -1291,8 +1312,13 @@ export function useStoryGenerator() {
     async (evento, { baixarAutomaticamente = false, formato = 'story' } = {}) => {
       if (!evento) return null;
 
+      const idAtual = ++geracaoIdRef.current;
       setGerandoStory(true);
       setErroStory(null);
+      if (!baixarAutomaticamente) {
+        setStoryPreviewUrl(null);
+        setFeedPreviewUrl(null);
+      }
 
       try {
         if (document.fonts && document.fonts.ready) {
@@ -1307,6 +1333,8 @@ export function useStoryGenerator() {
           carregarImagemSegura(logoApiaSrc).catch(() => null),
         ]);
 
+        if (geracaoIdRef.current !== idAtual) return null;
+
         const canvasStory = desenharCanvasStoryEvento(evento, imgEvento, imgLogo);
         const canvasFeed = desenharCanvasFeedEvento(evento, imgEvento, imgLogo);
 
@@ -1314,6 +1342,8 @@ export function useStoryGenerator() {
           canvasParaBlob(canvasStory),
           canvasParaBlob(canvasFeed),
         ]);
+
+        if (geracaoIdRef.current !== idAtual) return null;
 
         const dataUrlStory = canvasStory.toDataURL('image/png');
         const dataUrlFeed = canvasFeed.toDataURL('image/png');
@@ -1335,11 +1365,14 @@ export function useStoryGenerator() {
           feed: { blob: blobFeed, dataUrl: dataUrlFeed },
         };
       } catch (erro) {
+        if (geracaoIdRef.current !== idAtual) return null;
         console.error('Erro ao gerar imagem da notícia:', erro);
         setErroStory(erro.message || 'Não foi possível gerar a imagem da notícia.');
         return null;
       } finally {
-        setGerandoStory(false);
+        if (geracaoIdRef.current === idAtual) {
+          setGerandoStory(false);
+        }
       }
     },
     [dispararDownloadBlob]
@@ -1348,6 +1381,7 @@ export function useStoryGenerator() {
   return {
     gerarStoryPet,
     gerarStoryEvento,
+    limparPreviews,
     gerandoStory,
     storyPreviewUrl,
     feedPreviewUrl,

@@ -10,16 +10,24 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
   const [copiado, setCopiado] = useState(false);
   const [formatoAtivo, setFormatoAtivo] = useState('story');
   const [formatoBaixado, setFormatoBaixado] = useState(null);
-  const { gerarStoryPet, gerandoStory, storyPreviewUrl, feedPreviewUrl, erroStory } =
-    useStoryGenerator();
+  const {
+    gerarStoryPet,
+    limparPreviews,
+    gerandoStory,
+    storyPreviewUrl,
+    feedPreviewUrl,
+    erroStory,
+  } = useStoryGenerator();
 
   useEffect(() => {
     if (isOpen && pet) {
       setFormatoAtivo('story');
       setFormatoBaixado(null);
       gerarStoryPet(pet, { baixarAutomaticamente: false });
+    } else if (!isOpen) {
+      limparPreviews();
     }
-  }, [isOpen, pet, gerarStoryPet]);
+  }, [isOpen, pet, gerarStoryPet, limparPreviews]);
 
   if (!pet) return null;
 
