@@ -19,6 +19,22 @@ const CORES = {
   branco: '#FFFFFF',
 };
 
+const R2_PUBLIC_URL = (
+  import.meta.env.VITE_R2_PUBLIC_URL || 'https://pub-6c79fa7c0e8844a99d6ece7130b802e0.r2.dev'
+).replace(/\/+$/, '');
+
+/**
+ * Converte URLs públicas do Cloudflare R2 para o proxy same-origin (/r2-media/...)
+ * configurado no vercel.json e vite.config.js, evitando erro de CORS / Tainted Canvas.
+ */
+function normalizarUrlImagemParaCanvas(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (url.startsWith(`${R2_PUBLIC_URL}/`)) {
+    return `/r2-media/${url.slice(R2_PUBLIC_URL.length + 1)}`;
+  }
+  return url;
+}
+
 /**
  * Carrega uma imagem HTMLImageElement garantindo crossOrigin="anonymous"
  * para evitar erro de "Tainted Canvas" ao exportar via toBlob / toDataURL.
@@ -30,8 +46,13 @@ function carregarImagemSegura(url) {
       return;
     }
 
+    const urlResolvida = normalizarUrlImagemParaCanvas(url);
     const img = new Image();
-    if (!url.startsWith('data:') && !url.startsWith('blob:')) {
+    if (
+      !urlResolvida.startsWith('data:') &&
+      !urlResolvida.startsWith('blob:') &&
+      !urlResolvida.startsWith('/')
+    ) {
       img.crossOrigin = 'anonymous';
     }
 
@@ -41,13 +62,13 @@ function carregarImagemSegura(url) {
         const imgFallback = new Image();
         imgFallback.onload = () => resolve(imgFallback);
         imgFallback.onerror = (err) => reject(err);
-        imgFallback.src = url;
+        imgFallback.src = urlResolvida;
       } else {
-        reject(new Error(`Falha ao carregar imagem: ${url}`));
+        reject(new Error(`Falha ao carregar imagem: ${urlResolvida}`));
       }
     };
 
-    img.src = url;
+    img.src = urlResolvida;
   });
 }
 
@@ -1090,8 +1111,9 @@ export function useStoryGenerator() {
           await document.fonts.ready;
         }
 
+        const fotoPet = pet.photoUrl || pet.photo_url;
         const [imgPet, imgLogo] = await Promise.all([
-          carregarImagemSegura(pet.photoUrl),
+          carregarImagemSegura(fotoPet),
           carregarImagemSegura(logoApiaSrc).catch(() => null),
         ]);
 
@@ -1145,9 +1167,10 @@ export function useStoryGenerator() {
           await document.fonts.ready;
         }
 
+        const fotoEvento = evento.photoUrl || evento.photo_url;
         const [imgEvento, imgLogo] = await Promise.all([
-          evento.photoUrl
-            ? carregarImagemSegura(evento.photoUrl).catch(() => null)
+          fotoEvento
+            ? carregarImagemSegura(fotoEvento).catch(() => null)
             : Promise.resolve(null),
           carregarImagemSegura(logoApiaSrc).catch(() => null),
         ]);

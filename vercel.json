@@ -9,6 +9,10 @@
       "destination": "https://ong-apia-api.api-gerenciador-pesagens.workers.dev/uploads/:path*"
     },
     {
+      "source": "/r2-media/:path*",
+      "destination": "https://pub-6c79fa7c0e8844a99d6ece7130b802e0.r2.dev/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
