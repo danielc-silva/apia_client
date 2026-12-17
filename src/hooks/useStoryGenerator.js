@@ -215,6 +215,106 @@ function obterAtributosPet(pet) {
 }
 
 /**
+ * Desenha fundo editorial com gradiente profundo, luzes orgânicas sutis e detalhes geométricos.
+ */
+function desenharFundoEditorial(ctx, largura, altura) {
+  const gradFundo = ctx.createLinearGradient(0, 0, largura * 0.4, altura);
+  gradFundo.addColorStop(0, '#1E4A35');
+  gradFundo.addColorStop(0.5, '#153626');
+  gradFundo.addColorStop(1, '#0E2419');
+  ctx.fillStyle = gradFundo;
+  ctx.fillRect(0, 0, largura, altura);
+
+  // Brilho quente sutil no topo direito
+  const glowTopo = ctx.createRadialGradient(
+    largura * 0.88,
+    altura * 0.1,
+    20,
+    largura * 0.88,
+    altura * 0.1,
+    largura * 0.65
+  );
+  glowTopo.addColorStop(0, 'rgba(244, 96, 73, 0.22)');
+  glowTopo.addColorStop(1, 'rgba(244, 96, 73, 0)');
+  ctx.fillStyle = glowTopo;
+  ctx.fillRect(0, 0, largura, altura);
+
+  // Brilho menta suave na base esquerda
+  const glowBase = ctx.createRadialGradient(
+    largura * 0.12,
+    altura * 0.88,
+    20,
+    largura * 0.12,
+    altura * 0.88,
+    largura * 0.6
+  );
+  glowBase.addColorStop(0, 'rgba(167, 243, 208, 0.14)');
+  glowBase.addColorStop(1, 'rgba(167, 243, 208, 0)');
+  ctx.fillStyle = glowBase;
+  ctx.fillRect(0, 0, largura, altura);
+
+  // Círculos decorativos muito sutis para profundidade
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(largura * 0.94, altura * 0.08, 190, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(largura * 0.06, altura * 0.92, 230, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Desenha um card de atributo com barrinha de destaque lateral e tipografia refinada.
+ */
+function desenharCardAtributo(ctx, bx, by, boxW, boxH, rotulo, valor, { compacto = false } = {}) {
+  ctx.save();
+  desenharRetanguloArredondado(ctx, bx, by, boxW, boxH, compacto ? 16 : 20);
+  const gradBox = ctx.createLinearGradient(bx, by, bx, by + boxH);
+  gradBox.addColorStop(0, '#F6FAF7');
+  gradBox.addColorStop(1, '#EBF3EE');
+  ctx.fillStyle = gradBox;
+  ctx.fill();
+  ctx.strokeStyle = '#D3E3D9';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Barrinha lateral laranja institucional
+  desenharRetanguloArredondado(
+    ctx,
+    bx + 12,
+    by + (compacto ? 14 : 16),
+    5,
+    boxH - (compacto ? 28 : 32),
+    3
+  );
+  ctx.fillStyle = CORES.laranja;
+  ctx.fill();
+
+  const textX = bx + 30;
+  const maxTextW = boxW - 44;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = compacto
+    ? '700 14px Inter, Poppins, sans-serif'
+    : '700 16px Inter, Poppins, sans-serif';
+  ctx.fillText(rotulo, textX, by + (compacto ? 27 : 32));
+
+  ctx.fillStyle = '#1E293B';
+  ctx.font = compacto
+    ? '800 22px Inter, Poppins, sans-serif'
+    : '800 26px Inter, Poppins, sans-serif';
+  const valorTruncado = truncarTexto(ctx, valor, maxTextW);
+  ctx.fillText(valorTruncado, textX, by + (compacto ? 56 : 65));
+  ctx.restore();
+}
+
+/**
  * Renderiza o canvas 1080x1920 (Story 9:16) para Pet
  */
 function desenharCanvasStory(pet, imgPet, imgLogo) {
@@ -223,169 +323,185 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   canvas.height = STORY_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO INSTITUCIONAL
-  const gradFundo = ctx.createLinearGradient(0, 0, 0, STORY_HEIGHT);
-  gradFundo.addColorStop(0, CORES.verdeEscuro);
-  gradFundo.addColorStop(0.6, '#183929');
-  gradFundo.addColorStop(1, CORES.verdeMaisEscuro);
-  ctx.fillStyle = gradFundo;
-  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
+  desenharFundoEditorial(ctx, STORY_WIDTH, STORY_HEIGHT);
 
-  // 2. CABEÇALHO COM LOGOTIPO OFICIAL DA APIA + TÍTULO EM DESTAQUE
-  const headerY = 175;
+  // 2. CABEÇALHO COM LOGOTIPO OFICIAL DA APIA
+  const headerY = 156;
+  const headerH = 112;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 220, headerY, 640, 114, 30);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 6;
+  desenharRetanguloArredondado(ctx, 210, headerY, 660, headerH, 30);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
   ctx.fill();
   ctx.restore();
 
   if (imgLogo) {
-    const alturaLogo = 82;
+    const alturaLogo = 80;
     const larguraLogo = (imgLogo.naturalWidth / imgLogo.naturalHeight) * alturaLogo;
-    ctx.drawImage(imgLogo, 252, headerY + 16, larguraLogo, alturaLogo);
+    ctx.drawImage(imgLogo, 242, headerY + 16, larguraLogo, alturaLogo);
   }
 
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#E32626';
-  ctx.font = '800 34px Montserrat, Inter, Poppins, sans-serif';
-  ctx.fillText('ONG APIA', 402, headerY + 46);
+  ctx.fillStyle = '#DC2626';
+  ctx.font = '800 33px Montserrat, Inter, Poppins, sans-serif';
+  ctx.fillText('ONG APIA', 392, headerY + 45);
 
   ctx.fillStyle = CORES.verdeEscuro;
   ctx.font = '700 18px Inter, Poppins, sans-serif';
-  ctx.fillText('Protetores Incondicionais dos Animais', 402, headerY + 73);
+  ctx.fillText('Protetores Incondicionais dos Animais', 392, headerY + 72);
 
   ctx.fillStyle = CORES.laranja;
-  ctx.font = '700 17px Montserrat, Inter, sans-serif';
-  ctx.fillText('LAGOA VERMELHA - RS', 402, headerY + 97);
+  ctx.font = '700 16px Montserrat, Inter, sans-serif';
+  ctx.fillText('LAGOA VERMELHA • RS', 392, headerY + 95);
   ctx.restore();
 
-  // Faixa Laranja Principal: "🐾 ADOTE UM AMIGO! 🐾"
-  const bannerY = headerY + 132; // 307
+  // Faixa Laranja com Gradiente: "ADOTE UM AMIGO!"
+  const bannerY = 288;
+  const bannerH = 72;
   ctx.save();
-  desenharRetanguloArredondado(ctx, 190, bannerY, 700, 74, 37);
-  ctx.fillStyle = CORES.laranja;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  desenharRetanguloArredondado(ctx, 195, bannerY, 690, bannerH, 36);
+  const gradBanner = ctx.createLinearGradient(195, bannerY, 885, bannerY + bannerH);
+  gradBanner.addColorStop(0, '#F76E50');
+  gradBanner.addColorStop(1, '#DC4C31');
+  ctx.fillStyle = gradBanner;
+  ctx.shadowColor = 'rgba(220, 76, 49, 0.42)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
   ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = CORES.branco;
-  ctx.font = '800 36px Inter, Poppins, sans-serif';
-  ctx.fillText('ADOTE UM AMIGO!', STORY_WIDTH / 2, bannerY + 39);
+  ctx.font = '800 34px Inter, Poppins, sans-serif';
+  ctx.fillText('🐾  ADOTE UM AMIGO!  🐾', STORY_WIDTH / 2, bannerY + bannerH / 2 + 1);
   ctx.restore();
 
-  // 3. CARD CENTRAL BRANCO
-  const cardX = 80;
-  const cardY = bannerY + 96; // 403
-  const cardW = 920;
-  const cardH = 1120;
+  // 3. CARD CENTRAL PREMIUM
+  const cardX = 72;
+  const cardY = 382;
+  const cardW = 936;
+  const cardH = 1152;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 40);
-  ctx.fillStyle = CORES.branco;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 16;
+  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 42);
+  const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+  gradCard.addColorStop(0, '#FFFFFF');
+  gradCard.addColorStop(1, '#F6FAF7');
+  ctx.fillStyle = gradCard;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 18;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 
-  // Imagem do Pet em destaque (780 x 740 px)
-  const fotoW = 780;
-  const fotoH = 740;
+  // Foto do Pet em destaque (860 x 760 px)
+  const fotoW = 860;
+  const fotoH = 760;
   const fotoX = (STORY_WIDTH - fotoW) / 2;
-  const fotoY = cardY + 28;
+  const fotoY = cardY + 32;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 32);
-  ctx.fillStyle = CORES.verdeClaro;
+  desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 32);
+  ctx.fillStyle = '#E4EFE8';
+  ctx.shadowColor = 'rgba(18, 44, 32, 0.16)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 8;
   ctx.fill();
   ctx.restore();
 
-  desenharImagemCover(ctx, imgPet, fotoX, fotoY, fotoW, fotoH, 26);
+  desenharImagemCover(ctx, imgPet, fotoX, fotoY, fotoW, fotoH, 28);
 
-  // Badge de espécie
-  const textoEspecie = pet.species === 'gato' ? '🐱 GATO PARA ADOÇÃO' : '🐶 CÃO PARA ADOÇÃO';
+  // Vinheta suave na base da foto para dar acabamento e contraste ao badge
   ctx.save();
-  desenharRetanguloArredondado(ctx, (STORY_WIDTH - 260) / 2, fotoY + fotoH - 22, 260, 44, 22);
+  desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 28);
+  ctx.clip();
+  const gradFotoBase = ctx.createLinearGradient(0, fotoY + fotoH - 140, 0, fotoY + fotoH);
+  gradFotoBase.addColorStop(0, 'rgba(14, 36, 25, 0)');
+  gradFotoBase.addColorStop(1, 'rgba(14, 36, 25, 0.45)');
+  ctx.fillStyle = gradFotoBase;
+  ctx.fillRect(fotoX, fotoY + fotoH - 140, fotoW, 140);
+  ctx.restore();
+
+  // Badge flutuante de espécie
+  const textoEspecie = pet.species === 'gato' ? '🐱  GATO PARA ADOÇÃO' : '🐶  CÃO PARA ADOÇÃO';
+  ctx.save();
+  desenharRetanguloArredondado(ctx, (STORY_WIDTH - 290) / 2, fotoY + fotoH - 24, 290, 46, 23);
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-  ctx.shadowBlur = 10;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
   ctx.fillStyle = CORES.branco;
-  ctx.font = '700 19px Inter, Poppins, sans-serif';
+  ctx.font = '800 18px Inter, Poppins, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(textoEspecie, STORY_WIDTH / 2, fotoY + fotoH);
+  ctx.fillText(textoEspecie, STORY_WIDTH / 2, fotoY + fotoH - 1);
   ctx.restore();
 
-  // Nome do Pet
-  const nomeY = fotoY + fotoH + 74;
+  // Nome do Pet + detalhe decorativo
+  const nomeY = fotoY + fotoH + 78;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.font = '800 54px Inter, Poppins, sans-serif';
+  ctx.font = '800 56px Inter, Poppins, sans-serif';
   const nomeTruncado = truncarTexto(ctx, (pet.name || 'Amigo').toUpperCase(), cardW - 80);
   ctx.fillText(nomeTruncado, STORY_WIDTH / 2, nomeY);
 
-  // Subtítulo
+  // Linha laranja de destaque sob o nome
+  desenharRetanguloArredondado(ctx, (STORY_WIDTH - 76) / 2, nomeY + 12, 76, 5, 3);
+  ctx.fillStyle = CORES.laranja;
+  ctx.fill();
+
+  // Subtítulo / temperamento
   const subtitulo =
     pet.temperament ||
     pet.description ||
     'Dócil, carinhoso e esperando por uma família responsável!';
-  ctx.fillStyle = CORES.cinzaTexto;
+  ctx.fillStyle = '#475569';
   ctx.font = '500 24px Inter, Poppins, sans-serif';
-  const subtituloTruncado = truncarTexto(ctx, subtitulo, cardW - 90);
-  ctx.fillText(subtituloTruncado, STORY_WIDTH / 2, nomeY + 36);
+  const subtituloTruncado = truncarTexto(ctx, subtitulo, cardW - 96);
+  ctx.fillText(subtituloTruncado, STORY_WIDTH / 2, nomeY + 48);
   ctx.restore();
 
   // Grade 2x2 de atributos do Pet
   const atributos = obterAtributosPet(pet);
-  const gradeX = cardX + 36;
-  const gradeY = nomeY + 60;
+  const gradeX = cardX + 38;
+  const gradeY = nomeY + 74;
   const gap = 16;
-  const boxW = (cardW - 72 - gap) / 2;
-  const boxH = 89;
+  const boxW = (cardW - 76 - gap) / 2;
+  const boxH = 86;
 
   atributos.forEach((item, index) => {
     const col = index % 2;
     const row = Math.floor(index / 2);
     const bx = gradeX + col * (boxW + gap);
     const by = gradeY + row * (boxH + gap);
-
-    ctx.save();
-    desenharRetanguloArredondado(ctx, bx, by, boxW, boxH, 22);
-    ctx.fillStyle = CORES.verdeClaro;
-    ctx.fill();
-    ctx.strokeStyle = CORES.bordaSuave;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = CORES.cinzaTexto;
-    ctx.font = '700 17px Inter, Poppins, sans-serif';
-    ctx.fillText(item.rotulo, bx + boxW / 2, by + 32);
-
-    ctx.fillStyle = CORES.grafite;
-    ctx.font = '800 27px Inter, Poppins, sans-serif';
-    const valorTruncado = truncarTexto(ctx, item.valor, boxW - 28);
-    ctx.fillText(valorTruncado, bx + boxW / 2, by + 67);
-    ctx.restore();
+    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor);
   });
 
-  // 4. RODAPÉ COMPACTO
-  const footerTextoY = cardY + cardH + 42; // 1565
+  // 4. RODAPÉ GLASSMORPHISM
+  const footerTextoY = cardY + cardH + 46; // 1580
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.verdeMenta;
-  ctx.font = '600 26px Inter, Poppins, sans-serif';
+  ctx.font = '600 25px Inter, Poppins, sans-serif';
   ctx.fillText(
     'Quer adotar ou ajudar? Fale conosco nas redes sociais!',
     STORY_WIDTH / 2,
@@ -393,23 +509,23 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   );
   ctx.restore();
 
-  const ctaX = 140;
-  const ctaY = footerTextoY + 20;
-  const ctaW = STORY_WIDTH - 280;
-  const ctaH = 128;
+  const ctaX = 72;
+  const ctaY = footerTextoY + 22;
+  const ctaW = STORY_WIDTH - 144;
+  const ctaH = 132;
 
   ctx.save();
   desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 34);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.branco;
   ctx.font = '800 35px Inter, Poppins, sans-serif';
-  ctx.fillText('📸 @ongapia.oficial', STORY_WIDTH / 2, ctaY + 56);
+  ctx.fillText('📸  @ongapia.oficial', STORY_WIDTH / 2, ctaY + 56);
 
   ctx.fillStyle = CORES.verdeMenta;
   ctx.font = '700 26px Inter, Poppins, sans-serif';
@@ -428,106 +544,134 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   canvas.height = FEED_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO INSTITUCIONAL
-  const gradFundo = ctx.createLinearGradient(0, 0, 0, FEED_HEIGHT);
-  gradFundo.addColorStop(0, CORES.verdeEscuro);
-  gradFundo.addColorStop(0.6, '#183929');
-  gradFundo.addColorStop(1, CORES.verdeMaisEscuro);
-  ctx.fillStyle = gradFundo;
-  ctx.fillRect(0, 0, FEED_WIDTH, FEED_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
+  desenharFundoEditorial(ctx, FEED_WIDTH, FEED_HEIGHT);
 
   // 2. CABEÇALHO SUPERIOR
-  const topY = 18;
+  const topY = 20;
   const headerH = 74;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 44, topY, 556, headerH, 24);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
+  desenharRetanguloArredondado(ctx, 40, topY, 560, headerH, 24);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fill();
   ctx.restore();
 
   if (imgLogo) {
     const alturaLogo = 54;
     const larguraLogo = (imgLogo.naturalWidth / imgLogo.naturalHeight) * alturaLogo;
-    ctx.drawImage(imgLogo, 64, topY + 10, larguraLogo, alturaLogo);
+    ctx.drawImage(imgLogo, 60, topY + 10, larguraLogo, alturaLogo);
   }
 
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#E32626';
+  ctx.fillStyle = '#DC2626';
   ctx.font = '800 25px Montserrat, Inter, Poppins, sans-serif';
-  ctx.fillText('ONG APIA', 176, topY + 30);
+  ctx.fillText('ONG APIA', 172, topY + 30);
 
   ctx.fillStyle = CORES.verdeEscuro;
   ctx.font = '700 14px Inter, Poppins, sans-serif';
-  ctx.fillText('Protetores Incondicionais dos Animais', 176, topY + 49);
+  ctx.fillText('Protetores Incondicionais dos Animais', 172, topY + 49);
 
   ctx.fillStyle = CORES.laranja;
   ctx.font = '700 13px Montserrat, Inter, sans-serif';
-  ctx.fillText('LAGOA VERMELHA - RS', 176, topY + 65);
+  ctx.fillText('LAGOA VERMELHA • RS', 172, topY + 65);
   ctx.restore();
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 620, topY + 4, 416, 66, 33);
-  ctx.fillStyle = CORES.laranja;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
+  desenharRetanguloArredondado(ctx, 618, topY + 3, 422, 68, 34);
+  const gradBanner = ctx.createLinearGradient(618, topY, 1040, topY + 70);
+  gradBanner.addColorStop(0, '#F76E50');
+  gradBanner.addColorStop(1, '#DC4C31');
+  ctx.fillStyle = gradBanner;
+  ctx.shadowColor = 'rgba(220, 76, 49, 0.4)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = CORES.branco;
-  ctx.font = '800 25px Inter, Poppins, sans-serif';
-  ctx.fillText('ADOTE UM AMIGO!', 828, topY + 37);
+  ctx.font = '800 24px Inter, Poppins, sans-serif';
+  ctx.fillText('🐾  ADOTE UM AMIGO!', 829, topY + 37);
   ctx.restore();
 
-  // 3. CARD CENTRAL BRANCO DO PET
-  const cardX = 44;
-  const cardY = 106;
-  const cardW = 992;
-  const cardH = 864;
+  // 3. CARD CENTRAL PREMIUM DO PET
+  const cardX = 40;
+  const cardY = 108;
+  const cardW = 1000;
+  const cardH = 862;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 34);
-  ctx.fillStyle = CORES.branco;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-  ctx.shadowBlur = 30;
-  ctx.shadowOffsetY = 12;
+  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 36);
+  const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+  gradCard.addColorStop(0, '#FFFFFF');
+  gradCard.addColorStop(1, '#F6FAF7');
+  ctx.fillStyle = gradCard;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+  ctx.shadowBlur = 34;
+  ctx.shadowOffsetY = 14;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 
-  // Imagem do Pet em destaque (660 x 560 px)
-  const fotoW = 660;
+  // Foto do Pet em destaque (680 x 560 px)
+  const fotoW = 680;
   const fotoH = 560;
   const fotoX = (FEED_WIDTH - fotoW) / 2;
   const fotoY = cardY + 18;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 28);
-  ctx.fillStyle = CORES.verdeClaro;
+  desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 28);
+  ctx.fillStyle = '#E4EFE8';
+  ctx.shadowColor = 'rgba(18, 44, 32, 0.14)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fill();
   ctx.restore();
 
-  desenharImagemCover(ctx, imgPet, fotoX, fotoY, fotoW, fotoH, 22);
+  desenharImagemCover(ctx, imgPet, fotoX, fotoY, fotoW, fotoH, 24);
 
-  const textoEspecie = pet.species === 'gato' ? '🐱 GATO PARA ADOÇÃO' : '🐶 CÃO PARA ADOÇÃO';
+  // Vinheta suave na base da foto
   ctx.save();
-  desenharRetanguloArredondado(ctx, (FEED_WIDTH - 246) / 2, fotoY + fotoH - 20, 246, 38, 19);
+  desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 24);
+  ctx.clip();
+  const gradFotoBase = ctx.createLinearGradient(0, fotoY + fotoH - 110, 0, fotoY + fotoH);
+  gradFotoBase.addColorStop(0, 'rgba(14, 36, 25, 0)');
+  gradFotoBase.addColorStop(1, 'rgba(14, 36, 25, 0.42)');
+  ctx.fillStyle = gradFotoBase;
+  ctx.fillRect(fotoX, fotoY + fotoH - 110, fotoW, 110);
+  ctx.restore();
+
+  // Badge flutuante de espécie
+  const textoEspecie = pet.species === 'gato' ? '🐱  GATO PARA ADOÇÃO' : '🐶  CÃO PARA ADOÇÃO';
+  ctx.save();
+  desenharRetanguloArredondado(ctx, (FEED_WIDTH - 266) / 2, fotoY + fotoH - 20, 266, 40, 20);
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-  ctx.shadowBlur = 8;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
   ctx.fillStyle = CORES.branco;
-  ctx.font = '700 17px Inter, Poppins, sans-serif';
+  ctx.font = '800 16px Inter, Poppins, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(textoEspecie, FEED_WIDTH / 2, fotoY + fotoH - 1);
+  ctx.fillText(textoEspecie, FEED_WIDTH / 2, fotoY + fotoH);
   ctx.restore();
 
+  // Nome + linha decorativa + subtítulo
   const nomeY = fotoY + fotoH + 62;
   ctx.save();
   ctx.textAlign = 'center';
@@ -537,66 +681,53 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   const nomeTruncado = truncarTexto(ctx, (pet.name || 'Amigo').toUpperCase(), cardW - 80);
   ctx.fillText(nomeTruncado, FEED_WIDTH / 2, nomeY);
 
+  desenharRetanguloArredondado(ctx, (FEED_WIDTH - 60) / 2, nomeY + 8, 60, 4, 2);
+  ctx.fillStyle = CORES.laranja;
+  ctx.fill();
+
   const subtitulo =
     pet.temperament ||
     pet.description ||
     'Dócil, carinhoso e esperando por uma família responsável!';
-  ctx.fillStyle = CORES.cinzaTexto;
-  ctx.font = '500 20px Inter, Poppins, sans-serif';
-  const subtituloTruncado = truncarTexto(ctx, subtitulo, cardW - 90);
-  ctx.fillText(subtituloTruncado, FEED_WIDTH / 2, nomeY + 28);
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 19px Inter, Poppins, sans-serif';
+  const subtituloTruncado = truncarTexto(ctx, subtitulo, cardW - 96);
+  ctx.fillText(subtituloTruncado, FEED_WIDTH / 2, nomeY + 34);
   ctx.restore();
 
+  // Grade 2x2 de atributos do Pet
   const atributos = obterAtributosPet(pet);
   const gradeX = cardX + 30;
-  const gradeY = nomeY + 46;
+  const gradeY = nomeY + 50;
   const gap = 12;
   const boxW = (cardW - 60 - gap) / 2;
-  const boxH = 75;
+  const boxH = 74;
 
   atributos.forEach((item, index) => {
     const col = index % 2;
     const row = Math.floor(index / 2);
     const bx = gradeX + col * (boxW + gap);
     const by = gradeY + row * (boxH + gap);
-
-    ctx.save();
-    desenharRetanguloArredondado(ctx, bx, by, boxW, boxH, 18);
-    ctx.fillStyle = CORES.verdeClaro;
-    ctx.fill();
-    ctx.strokeStyle = CORES.bordaSuave;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = CORES.cinzaTexto;
-    ctx.font = '700 15px Inter, Poppins, sans-serif';
-    ctx.fillText(item.rotulo, bx + boxW / 2, by + 27);
-
-    ctx.fillStyle = CORES.grafite;
-    ctx.font = '800 23px Inter, Poppins, sans-serif';
-    const valorTruncado = truncarTexto(ctx, item.valor, boxW - 24);
-    ctx.fillText(valorTruncado, bx + boxW / 2, by + 57);
-    ctx.restore();
+    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor, { compacto: true });
   });
 
-  // 4. RODAPÉ COMPACTO
-  const ctaX = 44;
+  // 4. RODAPÉ GLASSMORPHISM
+  const ctaX = 40;
   const ctaY = 984;
-  const ctaW = 992;
-  const ctaH = 80;
+  const ctaW = 1000;
+  const ctaH = 78;
 
   ctx.save();
   desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 24);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.verdeMenta;
-  ctx.font = '600 19px Inter, Poppins, sans-serif';
+  ctx.font = '600 18px Inter, Poppins, sans-serif';
   ctx.fillText(
     'Quer adotar ou ajudar? Entre em contato conosco:',
     FEED_WIDTH / 2,
@@ -606,9 +737,9 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   ctx.fillStyle = CORES.branco;
   ctx.font = '800 25px Inter, Poppins, sans-serif';
   ctx.fillText(
-    '📸 @ongapia.oficial   •   WhatsApp: (54) 99654-6910',
+    '📸  @ongapia.oficial   •   WhatsApp: (54) 99654-6910',
     FEED_WIDTH / 2,
-    ctaY + 60
+    ctaY + 59
   );
   ctx.restore();
 
