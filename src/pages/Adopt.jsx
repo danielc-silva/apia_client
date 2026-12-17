@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
@@ -23,6 +24,9 @@ export const Adopt = () => {
   const [porte, setPorte] = useState('todos');
   const [sexo, setSexo] = useState('todos');
   const [termoBusca, setTermoBusca] = useState('');
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const petIdUrl = searchParams.get('pet');
 
   const [petAdocao, setPetAdocao] = useState(null);
   const [petCompartilhar, setPetCompartilhar] = useState(null);
@@ -49,6 +53,43 @@ export const Adopt = () => {
   useEffect(() => {
     buscarAnimaisFiltro();
   }, []);
+
+  useEffect(() => {
+    if (!petIdUrl) return;
+
+    const encontradoNaLista = animais.find((p) => String(p.id) === String(petIdUrl));
+    if (encontradoNaLista) {
+      setPetAdocao(encontradoNaLista);
+      return;
+    }
+
+    if (carregando) return;
+
+    let cancelado = false;
+    api
+      .buscarAnimal(petIdUrl)
+      .then((petEncontrado) => {
+        if (!cancelado && petEncontrado) {
+          setPetAdocao(petEncontrado);
+        }
+      })
+      .catch(() => {
+        // Ignora silenciosamente se o ID da URL não existir
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [petIdUrl, animais, carregando]);
+
+  const fecharModalAdocao = () => {
+    setPetAdocao(null);
+    if (searchParams.has('pet')) {
+      const novosParams = new URLSearchParams(searchParams);
+      novosParams.delete('pet');
+      setSearchParams(novosParams, { replace: true });
+    }
+  };
 
   const aoSubmeterBusca = (e) => {
     e.preventDefault();
@@ -259,7 +300,7 @@ export const Adopt = () => {
       <AdoptionModal
         pet={petAdocao}
         isOpen={!!petAdocao}
-        onClose={() => setPetAdocao(null)}
+        onClose={fecharModalAdocao}
       />
       <SharePetModal
         pet={petCompartilhar}
