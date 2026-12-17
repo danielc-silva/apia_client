@@ -24,12 +24,22 @@ export const Adopt = () => {
   const [porte, setPorte] = useState('todos');
   const [sexo, setSexo] = useState('todos');
   const [termoBusca, setTermoBusca] = useState('');
+  const [petDestaqueId, setPetDestaqueId] = useState(null);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const petIdUrl = searchParams.get('pet');
 
   const [petAdocao, setPetAdocao] = useState(null);
   const [petCompartilhar, setPetCompartilhar] = useState(null);
+
+  const limparParametroPetUrl = () => {
+    setPetDestaqueId(null);
+    if (searchParams.has('pet')) {
+      const novosParams = new URLSearchParams(searchParams);
+      novosParams.delete('pet');
+      setSearchParams(novosParams, { replace: true });
+    }
+  };
 
   const buscarAnimaisFiltro = async (filtrosPersonalizados) => {
     try {
@@ -57,9 +67,17 @@ export const Adopt = () => {
   useEffect(() => {
     if (!petIdUrl) return;
 
+    const aplicarFiltrosDoPet = (pet) => {
+      setTermoBusca(pet.name || '');
+      setEspecie(pet.species || 'todos');
+      setPorte(pet.size || 'todos');
+      setSexo(pet.gender || 'todos');
+      setPetDestaqueId(String(pet.id));
+    };
+
     const encontradoNaLista = animais.find((p) => String(p.id) === String(petIdUrl));
     if (encontradoNaLista) {
-      setPetAdocao(encontradoNaLista);
+      aplicarFiltrosDoPet(encontradoNaLista);
       return;
     }
 
@@ -70,7 +88,11 @@ export const Adopt = () => {
       .buscarAnimal(petIdUrl)
       .then((petEncontrado) => {
         if (!cancelado && petEncontrado) {
-          setPetAdocao(petEncontrado);
+          setAnimais((anterior) => {
+            const jaExiste = anterior.some((p) => String(p.id) === String(petEncontrado.id));
+            return jaExiste ? anterior : [petEncontrado, ...anterior];
+          });
+          aplicarFiltrosDoPet(petEncontrado);
         }
       })
       .catch(() => {
@@ -82,21 +104,14 @@ export const Adopt = () => {
     };
   }, [petIdUrl, animais, carregando]);
 
-  const fecharModalAdocao = () => {
-    setPetAdocao(null);
-    if (searchParams.has('pet')) {
-      const novosParams = new URLSearchParams(searchParams);
-      novosParams.delete('pet');
-      setSearchParams(novosParams, { replace: true });
-    }
-  };
-
   const aoSubmeterBusca = (e) => {
     e.preventDefault();
+    limparParametroPetUrl();
     buscarAnimaisFiltro();
   };
 
   const aoLimparFiltros = () => {
+    limparParametroPetUrl();
     setEspecie('todos');
     setPorte('todos');
     setSexo('todos');
@@ -110,6 +125,9 @@ export const Adopt = () => {
   };
 
   const animaisFiltrados = animais.filter((pet) => {
+    if (petDestaqueId) {
+      return String(pet.id) === petDestaqueId;
+    }
     const termo = termoBusca.trim().toLowerCase();
     if (!termo) return true;
     return pet.name?.toLowerCase().includes(termo);
@@ -158,7 +176,10 @@ export const Adopt = () => {
                     type="text"
                     placeholder="Ex.: Thor, Mel..."
                     value={termoBusca}
-                    onChange={(e) => setTermoBusca(e.target.value)}
+                    onChange={(e) => {
+                      if (petDestaqueId) limparParametroPetUrl();
+                      setTermoBusca(e.target.value);
+                    }}
                     className="bg-white py-2"
                   />
                 </Col>
@@ -300,7 +321,7 @@ export const Adopt = () => {
       <AdoptionModal
         pet={petAdocao}
         isOpen={!!petAdocao}
-        onClose={fecharModalAdocao}
+        onClose={() => setPetAdocao(null)}
       />
       <SharePetModal
         pet={petCompartilhar}
