@@ -1135,6 +1135,8 @@ export const AdminDashboard = () => {
               <div className="list-group list-group-flush">
                 {usuarios.map((u) => {
                   const ehAdminItem = u.role === 'admin';
+                  const ehProprioUsuario = Number(u.id) === Number(usuarioAtual?.id);
+                  const podeTrocarSenha = !ehAdminItem || ehProprioUsuario;
                   return (
                     <div
                       key={u.id}
@@ -1150,25 +1152,37 @@ export const AdminDashboard = () => {
                           >
                             {ehAdminItem ? 'Administrador Geral' : 'Voluntário'}
                           </Badge>
+                          {ehProprioUsuario && (
+                            <Badge
+                              bg="light"
+                              text="dark"
+                              className="rounded-pill border fw-semibold"
+                              style={{ fontSize: '0.68rem' }}
+                            >
+                              Você
+                            </Badge>
+                          )}
                         </div>
                         <div className="small text-muted">{u.email}</div>
                       </div>
 
                       <div className="d-flex align-items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline-primary"
-                          onClick={() => {
-                            setUsuarioTrocaSenha(u);
-                            setNovaSenhaUsuario('');
-                            setConfirmarNovaSenha('');
-                            setErroTrocaSenha('');
-                          }}
-                          className="d-inline-flex align-items-center gap-1"
-                        >
-                          <KeyRound size={14} />
-                          Trocar Senha
-                        </Button>
+                        {podeTrocarSenha && (
+                          <Button
+                            size="sm"
+                            variant="outline-primary"
+                            onClick={() => {
+                              setUsuarioTrocaSenha(u);
+                              setNovaSenhaUsuario('');
+                              setConfirmarNovaSenha('');
+                              setErroTrocaSenha('');
+                            }}
+                            className="d-inline-flex align-items-center gap-1"
+                          >
+                            <KeyRound size={14} />
+                            Trocar Senha
+                          </Button>
+                        )}
                         {!ehAdminItem && (
                           <Button
                             size="sm"
