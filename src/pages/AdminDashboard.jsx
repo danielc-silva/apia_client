@@ -28,6 +28,9 @@ import {
   AlertCircle,
   Shield,
   Share2,
+  Users,
+  KeyRound,
+  UserPlus,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { obterIcone, OPCOES_ICONES, ROTULOS_ICONES } from '../utils/icones.js';
@@ -49,6 +52,21 @@ const FORMULARIO_CARD_VAZIO = {
 export const AdminDashboard = () => {
   const navigate = useNavigate();
   const [abaAtiva, setAbaAtiva] = useState('animals');
+  const [usuarioAtual, setUsuarioAtual] = useState(() => api.getCurrentUser());
+  const ehAdminGeral = usuarioAtual?.role === 'admin';
+
+  const [usuarios, setUsuarios] = useState([]);
+  const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
+  const [erroUsuarios, setErroUsuarios] = useState('');
+  const [modalNovoUsuarioAberto, setModalNovoUsuarioAberto] = useState(false);
+  const [formularioUsuario, setFormularioUsuario] = useState({
+    name: '',
+    email: '',
+    password: '',
+  });
+  const [usuarioTrocaSenha, setUsuarioTrocaSenha] = useState(null);
+  const [novaSenhaUsuario, setNovaSenhaUsuario] = useState('');
+  const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('');
 
   const [animais, setAnimais] = useState([]);
   const [filtroAnimais, setFiltroAnimais] = useState('todos');
@@ -155,11 +173,97 @@ export const AdminDashboard = () => {
     }
   };
 
+  const carregarUsuarios = async () => {
+    try {
+      setCarregandoUsuarios(true);
+      setErroUsuarios('');
+      const lista = await api.listarUsuarios();
+      setUsuarios(lista);
+    } catch (erro) {
+      setErroUsuarios(erro.message || 'Erro ao carregar usuários.');
+    } finally {
+      setCarregandoUsuarios(false);
+    }
+  };
+
   useEffect(() => {
     carregarAnimais();
     carregarEventos();
     carregarCardsAjuda();
+
+    api
+      .obterPerfil()
+      .then((perfil) => {
+        if (perfil) {
+          setUsuarioAtual(perfil);
+          if (perfil.role === 'admin') {
+            carregarUsuarios();
+          }
+        }
+      })
+      .catch(() => {
+        // Mantém perfil salvo localmente se /auth/me falhar
+      });
   }, []);
+
+  const salvarNovoUsuario = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await api.cadastrarUsuario(formularioUsuario);
+      exibirNotificacao(`Voluntário "${formularioUsuario.name}" cadastrado com sucesso!`);
+      setModalNovoUsuarioAberto(false);
+      setFormularioUsuario({ name: '', email: '', password: '' });
+      carregarUsuarios();
+    } catch (erro) {
+      exibirNotificacao(erro.message || 'Erro ao cadastrar voluntário.', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const salvarNovaSenha = async (e) => {
+    e.preventDefault();
+    if (!usuarioTrocaSenha || isSubmitting) return;
+    if (novaSenhaUsuario.length < 6) {
+      exibirNotificacao('A nova senha deve ter pelo menos 6 caracteres.', 'error');
+      return;
+    }
+    if (novaSenhaUsuario !== confirmarNovaSenha) {
+      exibirNotificacao('As senhas informadas não conferem.', 'error');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await api.alterarSenhaUsuario(usuarioTrocaSenha.id, novaSenhaUsuario);
+      exibirNotificacao(`Senha de "${usuarioTrocaSenha.name}" atualizada com sucesso!`);
+      setUsuarioTrocaSenha(null);
+      setNovaSenhaUsuario('');
+      setConfirmarNovaSenha('');
+    } catch (erro) {
+      exibirNotificacao(erro.message || 'Erro ao alterar senha.', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const excluirUsuario = async (usuario) => {
+    if (
+      window.confirm(
+        `Tem certeza que deseja remover o acesso do voluntário "${usuario.name}" (${usuario.email})?`
+      )
+    ) {
+      try {
+        await api.excluirUsuario(usuario.id);
+        exibirNotificacao(`Acesso de "${usuario.name}" removido com sucesso.`);
+        carregarUsuarios();
+      } catch (erro) {
+        exibirNotificacao(erro.message || 'Erro ao remover usuário.', 'error');
+      }
+    }
+  };
 
   const exibirNotificacao = (mensagem, tipo = 'success') => {
     setNotificacao({ mensagem, tipo });
@@ -645,6 +749,18 @@ export const AdminDashboard = () => {
             Gerenciar Como Ajudar ({cardsAjuda.length})
           </Nav.Link>
         </Nav.Item>
+        {ehAdminGeral && (
+          <Nav.Item>
+            <Nav.Link
+              active={abaAtiva === 'users'}
+              onClick={() => setAbaAtiva('users')}
+              className="fw-bold small d-inline-flex align-items-center gap-2 text-apia-dark"
+            >
+              <Users size={16} />
+              Voluntários ({usuarios.length})
+            </Nav.Link>
+          </Nav.Item>
+        )}
       </Nav>
 
       {/* ABA 1: GERENCIAR ANIMAIS */}
@@ -964,6 +1080,98 @@ export const AdminDashboard = () => {
                         <Button variant="outline-danger" size="sm" onClick={() => excluirCard(card)} title="Excluir card">
                           <Trash2 size={15} />
                         </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* ABA 4: GERENCIAR VOLUNTÁRIOS (RESTRITA AO ADMINISTRADOR GERAL) */}
+      {ehAdminGeral && abaAtiva === 'users' && (
+        <div>
+          <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
+            <p className="small text-muted mb-0">
+              Área restrita ao Administrador Geral. Cadastre voluntários para gerenciar animais,
+              eventos e formas de doação, ou altere senhas e remova acessos.
+            </p>
+            <Button
+              size="sm"
+              onClick={() => {
+                setFormularioUsuario({ name: '', email: '', password: '' });
+                setModalNovoUsuarioAberto(true);
+              }}
+              className="btn-apia-orange px-3 py-2 fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0"
+            >
+              <UserPlus size={16} />
+              Novo Voluntário
+            </Button>
+          </div>
+
+          <Card className="border-0 shadow-sm rounded-4 overflow-hidden">
+            {carregandoUsuarios ? (
+              <div className="p-5 text-center text-muted small">Carregando usuários...</div>
+            ) : erroUsuarios ? (
+              <div className="p-4 text-center">
+                <p className="small text-danger mb-2">{erroUsuarios}</p>
+                <Button size="sm" variant="outline-danger" onClick={carregarUsuarios}>
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : usuarios.length === 0 ? (
+              <div className="p-5 text-center text-muted small">
+                Nenhum usuário cadastrado além da administração.
+              </div>
+            ) : (
+              <div className="list-group list-group-flush">
+                {usuarios.map((u) => {
+                  const ehAdminItem = u.role === 'admin';
+                  return (
+                    <div
+                      key={u.id}
+                      className="list-group-item p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3"
+                    >
+                      <div>
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                          <span className="fw-bold text-apia-dark">{u.name}</span>
+                          <Badge
+                            bg={ehAdminItem ? 'success' : 'secondary'}
+                            className="rounded-pill fw-semibold"
+                            style={{ fontSize: '0.7rem' }}
+                          >
+                            {ehAdminItem ? 'Administrador Geral' : 'Voluntário'}
+                          </Badge>
+                        </div>
+                        <div className="small text-muted">{u.email}</div>
+                      </div>
+
+                      <div className="d-flex align-items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline-primary"
+                          onClick={() => {
+                            setUsuarioTrocaSenha(u);
+                            setNovaSenhaUsuario('');
+                            setConfirmarNovaSenha('');
+                          }}
+                          className="d-inline-flex align-items-center gap-1"
+                        >
+                          <KeyRound size={14} />
+                          Trocar Senha
+                        </Button>
+                        {!ehAdminItem && (
+                          <Button
+                            size="sm"
+                            variant="outline-danger"
+                            title="Remover acesso do voluntário"
+                            onClick={() => excluirUsuario(u)}
+                          >
+                            <Trash2 size={15} />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1512,6 +1720,146 @@ export const AdminDashboard = () => {
               className={`btn-apia-orange px-4 ${isSubmitting ? 'opacity-50' : ''}`}
             >
               {isSubmitting ? 'Salvando...' : 'Salvar Card'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* MODAL: CADASTRAR NOVO VOLUNTÁRIO */}
+      <Modal
+        show={modalNovoUsuarioAberto}
+        onHide={() => setModalNovoUsuarioAberto(false)}
+        centered
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <UserPlus size={18} color="#DE5A3A" />
+            Cadastrar Novo Voluntário
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={salvarNovoUsuario}>
+          <Modal.Body className="p-4">
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Nome completo *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="text"
+                required
+                placeholder="Ex.: Maria Silva"
+                value={formularioUsuario.name}
+                onChange={(e) =>
+                  setFormularioUsuario({ ...formularioUsuario, name: e.target.value })
+                }
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">E-mail de acesso *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="email"
+                required
+                placeholder="voluntario@email.com"
+                value={formularioUsuario.email}
+                onChange={(e) =>
+                  setFormularioUsuario({ ...formularioUsuario, email: e.target.value })
+                }
+              />
+            </Form.Group>
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Senha inicial *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                required
+                minLength={6}
+                placeholder="Mínimo 6 caracteres"
+                value={formularioUsuario.password}
+                onChange={(e) =>
+                  setFormularioUsuario({ ...formularioUsuario, password: e.target.value })
+                }
+              />
+            </Form.Group>
+            <p className="small text-muted mb-0">
+              Este usuário terá acesso apenas ao gerenciamento de animais, eventos e formas de
+              doação.
+            </p>
+          </Modal.Body>
+          <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => setModalNovoUsuarioAberto(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting}
+              className="btn-apia-orange px-4"
+            >
+              {isSubmitting ? 'Cadastrando...' : 'Cadastrar Voluntário'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* MODAL: TROCAR SENHA DE USUÁRIO */}
+      <Modal
+        show={!!usuarioTrocaSenha}
+        onHide={() => setUsuarioTrocaSenha(null)}
+        centered
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <KeyRound size={18} color="#DE5A3A" />
+            Alterar Senha — {usuarioTrocaSenha?.name}
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={salvarNovaSenha}>
+          <Modal.Body className="p-4">
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Nova senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                required
+                minLength={6}
+                placeholder="Mínimo 6 caracteres"
+                value={novaSenhaUsuario}
+                onChange={(e) => setNovaSenhaUsuario(e.target.value)}
+              />
+            </Form.Group>
+            <Form.Group className="mb-0">
+              <Form.Label className="small fw-semibold">Confirmar nova senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                required
+                minLength={6}
+                placeholder="Repita a nova senha"
+                value={confirmarNovaSenha}
+                onChange={(e) => setConfirmarNovaSenha(e.target.value)}
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => setUsuarioTrocaSenha(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting}
+              className="btn-apia-orange px-4"
+            >
+              {isSubmitting ? 'Salvando...' : 'Atualizar Senha'}
             </Button>
           </Modal.Footer>
         </Form>
