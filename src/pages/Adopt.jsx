@@ -7,7 +7,7 @@ import Card from 'react-bootstrap/Card';
 import Alert from 'react-bootstrap/Alert';
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
-import { Search, RotateCcw, PawPrint } from 'lucide-react';
+import { Search, RotateCcw, PawPrint, ChevronDown } from 'lucide-react';
 import { api } from '../services/api.js';
 import bannerQueroAdotarApia from '../assets/banner-quero-adotar-apia.png';
 import { PetCard } from '../components/PetCard.jsx';
@@ -15,10 +15,13 @@ import { AdoptionModal } from '../components/AdoptionModal.jsx';
 import { SharePetModal } from '../components/SharePetModal.jsx';
 import { HappyTailsCarousel } from '../components/HappyTailsCarousel.jsx';
 
+const ITENS_POR_PAGINA = 12;
+
 export const Adopt = () => {
   const [animais, setAnimais] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarregamento, setErroCarregamento] = useState('');
+  const [quantidadeVisivel, setQuantidadeVisivel] = useState(ITENS_POR_PAGINA);
 
   const [especie, setEspecie] = useState('todos');
   const [porte, setPorte] = useState('todos');
@@ -107,6 +110,7 @@ export const Adopt = () => {
   const aoSubmeterBusca = (e) => {
     e.preventDefault();
     limparParametroPetUrl();
+    setQuantidadeVisivel(ITENS_POR_PAGINA);
     buscarAnimaisFiltro();
   };
 
@@ -116,6 +120,7 @@ export const Adopt = () => {
     setPorte('todos');
     setSexo('todos');
     setTermoBusca('');
+    setQuantidadeVisivel(ITENS_POR_PAGINA);
     buscarAnimaisFiltro({
       species: 'todos',
       size: 'todos',
@@ -132,6 +137,9 @@ export const Adopt = () => {
     if (!termo) return true;
     return pet.name?.toLowerCase().includes(termo);
   });
+
+  const animaisVisiveis = animaisFiltrados.slice(0, quantidadeVisivel);
+  const temMaisAnimais = animaisFiltrados.length > quantidadeVisivel;
 
   return (
     <div className="d-flex flex-column">
@@ -299,17 +307,35 @@ export const Adopt = () => {
               </Card.Body>
             </Card>
           ) : (
-            <Row className="g-3">
-              {animaisFiltrados.map((pet) => (
-                <Col key={pet.id} sm={6} md={4} lg={3}>
-                  <PetCard
-                    pet={pet}
-                    onAdoptClick={(p) => setPetAdocao(p)}
-                    onShareClick={(p) => setPetCompartilhar(p)}
-                  />
-                </Col>
-              ))}
-            </Row>
+            <>
+              <Row className="g-3">
+                {animaisVisiveis.map((pet) => (
+                  <Col key={pet.id} sm={6} md={4} lg={3}>
+                    <PetCard
+                      pet={pet}
+                      onAdoptClick={(p) => setPetAdocao(p)}
+                      onShareClick={(p) => setPetCompartilhar(p)}
+                    />
+                  </Col>
+                ))}
+              </Row>
+
+              {temMaisAnimais && (
+                <div className="text-center mt-4 pt-2">
+                  <p className="small text-muted mb-2">
+                    Mostrando {animaisVisiveis.length} de {animaisFiltrados.length} animais
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => setQuantidadeVisivel((prev) => prev + ITENS_POR_PAGINA)}
+                    className="btn-apia-dark px-4 py-2 rounded-pill d-inline-flex align-items-center gap-2 fw-semibold shadow-sm"
+                  >
+                    Carregar mais animais
+                    <ChevronDown size={16} />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </Container>
       </section>
