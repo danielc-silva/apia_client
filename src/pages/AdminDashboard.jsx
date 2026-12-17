@@ -63,6 +63,8 @@ export const AdminDashboard = () => {
     name: '',
     email: '',
     password: '',
+    confirmPassword: '',
+    role: 'voluntario',
   });
   const [usuarioTrocaSenha, setUsuarioTrocaSenha] = useState(null);
   const [novaSenhaUsuario, setNovaSenhaUsuario] = useState('');
@@ -212,15 +214,35 @@ export const AdminDashboard = () => {
     e.preventDefault();
     if (isSubmitting) return;
     setErroNovoUsuario('');
+    if (formularioUsuario.password.length < 6) {
+      setErroNovoUsuario('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (formularioUsuario.password !== formularioUsuario.confirmPassword) {
+      setErroNovoUsuario('As senhas devem ser iguais.');
+      return;
+    }
     setIsSubmitting(true);
     try {
-      await api.cadastrarUsuario(formularioUsuario);
-      exibirNotificacao(`Voluntário "${formularioUsuario.name}" cadastrado com sucesso!`);
+      await api.cadastrarUsuario({
+        name: formularioUsuario.name,
+        email: formularioUsuario.email,
+        password: formularioUsuario.password,
+        role: formularioUsuario.role,
+      });
+      const rotuloPerfil = formularioUsuario.role === 'admin' ? 'Administrador' : 'Voluntário';
+      exibirNotificacao(`${rotuloPerfil} "${formularioUsuario.name}" cadastrado com sucesso!`);
       setModalNovoUsuarioAberto(false);
-      setFormularioUsuario({ name: '', email: '', password: '' });
+      setFormularioUsuario({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        role: 'voluntario',
+      });
       carregarUsuarios();
     } catch (erro) {
-      setErroNovoUsuario(erro.message || 'Erro ao cadastrar voluntário.');
+      setErroNovoUsuario(erro.message || 'Erro ao cadastrar usuário.');
     } finally {
       setIsSubmitting(false);
     }
@@ -1106,14 +1128,20 @@ export const AdminDashboard = () => {
             <Button
               size="sm"
               onClick={() => {
-                setFormularioUsuario({ name: '', email: '', password: '' });
+                setFormularioUsuario({
+                  name: '',
+                  email: '',
+                  password: '',
+                  confirmPassword: '',
+                  role: 'voluntario',
+                });
                 setErroNovoUsuario('');
                 setModalNovoUsuarioAberto(true);
               }}
               className="btn-apia-orange px-3 py-2 fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0"
             >
               <UserPlus size={16} />
-              Novo Voluntário
+              Novo Usuário
             </Button>
           </div>
 
@@ -1746,7 +1774,7 @@ export const AdminDashboard = () => {
         </Form>
       </Modal>
 
-      {/* MODAL: CADASTRAR NOVO VOLUNTÁRIO */}
+      {/* MODAL: CADASTRAR NOVO USUÁRIO */}
       <Modal
         show={modalNovoUsuarioAberto}
         onHide={() => setModalNovoUsuarioAberto(false)}
@@ -1755,7 +1783,7 @@ export const AdminDashboard = () => {
         <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
           <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
             <UserPlus size={18} color="#DE5A3A" />
-            Cadastrar Novo Voluntário
+            Cadastrar Novo Usuário
           </Modal.Title>
         </Modal.Header>
         <Form onSubmit={salvarNovoUsuario}>
@@ -1774,9 +1802,10 @@ export const AdminDashboard = () => {
                 required
                 placeholder="Ex.: Maria Silva"
                 value={formularioUsuario.name}
-                onChange={(e) =>
-                  setFormularioUsuario({ ...formularioUsuario, name: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, name: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
               />
             </Form.Group>
             <Form.Group className="mb-3">
@@ -1785,14 +1814,28 @@ export const AdminDashboard = () => {
                 size="sm"
                 type="email"
                 required
-                placeholder="voluntario@email.com"
+                placeholder="usuario@email.com"
                 value={formularioUsuario.email}
-                onChange={(e) =>
-                  setFormularioUsuario({ ...formularioUsuario, email: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, email: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
               />
             </Form.Group>
-            <Form.Group className="mb-2">
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Perfil de acesso *</Form.Label>
+              <Form.Select
+                size="sm"
+                value={formularioUsuario.role}
+                onChange={(e) =>
+                  setFormularioUsuario({ ...formularioUsuario, role: e.target.value })
+                }
+              >
+                <option value="voluntario">Voluntário (animais, eventos e doações)</option>
+                <option value="admin">Administrador Geral (acesso total + gerenciar usuários)</option>
+              </Form.Select>
+            </Form.Group>
+            <Form.Group className="mb-3">
               <Form.Label className="small fw-semibold">Senha inicial *</Form.Label>
               <Form.Control
                 size="sm"
@@ -1801,14 +1844,31 @@ export const AdminDashboard = () => {
                 minLength={6}
                 placeholder="Mínimo 6 caracteres"
                 value={formularioUsuario.password}
-                onChange={(e) =>
-                  setFormularioUsuario({ ...formularioUsuario, password: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, password: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Confirmar senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                required
+                minLength={6}
+                placeholder="Repita a senha"
+                value={formularioUsuario.confirmPassword}
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, confirmPassword: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
               />
             </Form.Group>
             <p className="small text-muted mb-0">
-              Este usuário terá acesso apenas ao gerenciamento de animais, eventos e formas de
-              doação.
+              {formularioUsuario.role === 'admin'
+                ? 'Administradores têm acesso total, incluindo o gerenciamento de voluntários.'
+                : 'Voluntários podem gerenciar apenas animais, eventos e formas de doação.'}
             </p>
           </Modal.Body>
           <Modal.Footer className="border-0 pt-0 px-4 pb-3">
@@ -1826,7 +1886,7 @@ export const AdminDashboard = () => {
               disabled={isSubmitting}
               className="btn-apia-orange px-4"
             >
-              {isSubmitting ? 'Cadastrando...' : 'Cadastrar Voluntário'}
+              {isSubmitting ? 'Cadastrando...' : 'Cadastrar Usuário'}
             </Button>
           </Modal.Footer>
         </Form>
