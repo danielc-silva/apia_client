@@ -1063,9 +1063,14 @@ export const AdminDashboard = () => {
                   return (
                     <div
                       key={card.id}
-                      className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                      className={`list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 ${
+                        card.isVisible ? '' : 'bg-light'
+                      }`}
                     >
-                      <div className="d-flex align-items-start gap-3">
+                      <div
+                        className="d-flex align-items-start gap-3"
+                        style={{ opacity: card.isVisible ? 1 : 0.7 }}
+                      >
                         <div
                           className="rounded-3 bg-apia-light text-apia-dark d-flex align-items-center justify-content-center flex-shrink-0"
                           style={{ width: '42px', height: '42px' }}
@@ -1073,12 +1078,19 @@ export const AdminDashboard = () => {
                           <Icone size={20} />
                         </div>
                         <div>
-                          <div className="d-flex align-items-center gap-2 mb-1">
+                          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <h6 className="fw-bold text-apia-dark mb-0">{card.title}</h6>
                             <Badge bg={card.isVisible ? 'success' : 'secondary'}>
                               {card.isVisible ? 'Visível' : 'Oculto'}
                             </Badge>
-                            {card.stepsCount > 0 && <Badge bg="info">Passo a passo ({card.stepsCount})</Badge>}
+                            {card.stepsCount > 0 && (
+                              <span
+                                className="badge rounded-pill bg-light text-secondary border fw-normal"
+                                style={{ fontSize: '0.72rem' }}
+                              >
+                                Passo a passo ({card.stepsCount})
+                              </span>
+                            )}
                           </div>
                           <p className="small text-muted mb-1 line-clamp-2" style={{ maxWidth: '580px' }}>
                             {card.description}
@@ -1089,10 +1101,10 @@ export const AdminDashboard = () => {
 
                       <div className="d-flex align-items-center gap-2">
                         <Button
-                          variant="outline-secondary"
+                          variant={card.isVisible ? 'outline-secondary' : 'success'}
                           size="sm"
                           onClick={() => alternarVisibilidadeCard(card)}
-                          className="d-inline-flex align-items-center gap-1"
+                          className="d-inline-flex align-items-center gap-1 fw-semibold"
                         >
                           {card.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
                           {card.isVisible ? 'Ocultar' : 'Exibir'}
