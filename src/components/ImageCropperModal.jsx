@@ -188,6 +188,8 @@ export const ImageCropperModal = ({
 
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, larguraFinal, alturaFinal);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     const multiplicador = larguraFinal / larguraQuadro;
 
@@ -204,16 +206,24 @@ export const ImageCropperModal = ({
     ctx.drawImage(img, -larguraDesenho / 2, -alturaDesenho / 2, larguraDesenho, alturaDesenho);
     ctx.restore();
 
+    const concluirComBlob = (blob) => {
+      if (blob) {
+        const urlPrevia = URL.createObjectURL(blob);
+        onCropComplete(blob, urlPrevia);
+        onClose();
+      }
+    };
+
     canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          const urlPrevia = URL.createObjectURL(blob);
-          onCropComplete(blob, urlPrevia);
-          onClose();
+      (blobWebp) => {
+        if (blobWebp && blobWebp.type === 'image/webp') {
+          concluirComBlob(blobWebp);
+        } else {
+          canvas.toBlob(concluirComBlob, 'image/jpeg', 0.85);
         }
       },
-      'image/jpeg',
-      0.92
+      'image/webp',
+      0.82
     );
   };
 

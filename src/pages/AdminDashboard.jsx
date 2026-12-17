@@ -211,7 +211,14 @@ export const AdminDashboard = () => {
       dadosFormulario.append('status', formularioPet.status);
 
       if (blobAnimalCortado) {
-        dadosFormulario.append('photo', blobAnimalCortado, `${formularioPet.name.toLowerCase()}-cropped.jpg`);
+        const ext = blobAnimalCortado.type === 'image/webp' ? 'webp' : 'jpg';
+        const slugPet = (formularioPet.name || 'pet')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'pet';
+        dadosFormulario.append('photo', blobAnimalCortado, `${slugPet}-cropped.${ext}`);
       } else {
         dadosFormulario.append('photoUrl', formularioPet.photoUrl);
       }
@@ -298,7 +305,8 @@ export const AdminDashboard = () => {
       dadosFormulario.append('isVisible', String(formularioEvento.isVisible));
 
       if (blobEventoCortado) {
-        dadosFormulario.append('photo', blobEventoCortado, 'event-photo.jpg');
+        const ext = blobEventoCortado.type === 'image/webp' ? 'webp' : 'jpg';
+        dadosFormulario.append('photo', blobEventoCortado, `event-photo.${ext}`);
       } else {
         dadosFormulario.append('photoUrl', formularioEvento.photoUrl || '');
       }
