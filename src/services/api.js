@@ -405,18 +405,18 @@ export const api = {
     return this.getUsers();
   },
 
-  async createUser({ name, email, password, role = 'voluntario' }) {
+  async createUser({ name, email, password }) {
     const res = await fetch(`${API_BASE_URL}/users`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...obterCabecalhoAutenticacao(),
       },
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, email, password }),
     });
     const json = await res.json();
     if (!res.ok) {
-      throw new Error(json.message || json.mensagem || 'Erro ao cadastrar usuário.');
+      throw new Error(json.message || json.mensagem || 'Erro ao cadastrar voluntário.');
     }
     return json.data;
   },
