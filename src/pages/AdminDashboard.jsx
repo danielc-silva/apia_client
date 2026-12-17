@@ -1786,7 +1786,7 @@ export const AdminDashboard = () => {
             Cadastrar Novo Usuário
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={salvarNovoUsuario}>
+        <Form onSubmit={salvarNovoUsuario} autoComplete="off">
           <Modal.Body className="p-4">
             {erroNovoUsuario && (
               <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
@@ -1799,6 +1799,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="text"
+                name="novo_usuario_nome"
+                autoComplete="off"
                 required
                 placeholder="Ex.: Maria Silva"
                 value={formularioUsuario.name}
@@ -1813,6 +1815,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="email"
+                name="novo_usuario_email"
+                autoComplete="off"
                 required
                 placeholder="usuario@email.com"
                 value={formularioUsuario.email}
@@ -1840,6 +1844,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="password"
+                name="novo_usuario_senha"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 placeholder="Mínimo 6 caracteres"
@@ -1855,6 +1861,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="password"
+                name="novo_usuario_confirmar_senha"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 placeholder="Repita a senha"
@@ -1904,7 +1912,7 @@ export const AdminDashboard = () => {
             Alterar Senha — {usuarioTrocaSenha?.name}
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={salvarNovaSenha}>
+        <Form onSubmit={salvarNovaSenha} autoComplete="off">
           <Modal.Body className="p-4">
             {erroTrocaSenha && (
               <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
@@ -1917,6 +1925,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="password"
+                name="alterar_nova_senha"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 placeholder="Mínimo 6 caracteres"
@@ -1932,6 +1942,8 @@ export const AdminDashboard = () => {
               <Form.Control
                 size="sm"
                 type="password"
+                name="alterar_confirmar_nova_senha"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 placeholder="Repita a nova senha"
