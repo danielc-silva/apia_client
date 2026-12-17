@@ -960,14 +960,13 @@ export const AdminDashboard = () => {
                 {eventos.map((ev) => (
                   <div
                     key={ev.id}
-                    className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                    className={`list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 ${
+                      ev.isVisible ? '' : 'bg-light'
+                    }`}
                   >
-                    <div>
+                    <div style={{ opacity: ev.isVisible ? 1 : 0.7 }}>
                       <div className="d-flex align-items-center gap-2 mb-1">
                         <h6 className="fw-bold text-apia-dark mb-0">{ev.title}</h6>
-                        <Badge bg={ev.isVisible ? 'success' : 'secondary'}>
-                          {ev.isVisible ? 'Visível' : 'Oculto'}
-                        </Badge>
                       </div>
                       <p className="small text-muted mb-1 line-clamp-2" style={{ maxWidth: '580px' }}>
                         {ev.description}
@@ -981,10 +980,10 @@ export const AdminDashboard = () => {
 
                     <div className="d-flex align-items-center gap-2">
                       <Button
-                        variant="outline-secondary"
+                        variant={ev.isVisible ? 'outline-secondary' : 'success'}
                         size="sm"
                         onClick={() => alternarVisibilidadeEvento(ev)}
-                        className="d-inline-flex align-items-center gap-1"
+                        className="d-inline-flex align-items-center gap-1 fw-semibold"
                       >
                         {ev.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
                         {ev.isVisible ? 'Ocultar' : 'Exibir'}
@@ -1080,9 +1079,6 @@ export const AdminDashboard = () => {
                         <div>
                           <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <h6 className="fw-bold text-apia-dark mb-0">{card.title}</h6>
-                            <Badge bg={card.isVisible ? 'success' : 'secondary'}>
-                              {card.isVisible ? 'Visível' : 'Oculto'}
-                            </Badge>
                             {card.stepsCount > 0 && (
                               <span
                                 className="badge rounded-pill bg-light text-secondary border fw-normal"
