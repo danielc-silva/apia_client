@@ -123,7 +123,7 @@ export const ShareEventModal = ({ event, isOpen, onClose }) => {
           {gerandoStory && !previewUrlAtual ? (
             <div className="text-center text-white p-4">
               <Spinner animation="border" variant="light" size="sm" className="mb-2" />
-              <div className="small">Montando arte para o Instagram...</div>
+              <div className="small">Montando arte...</div>
             </div>
           ) : previewUrlAtual ? (
             <img
