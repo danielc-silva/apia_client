@@ -67,6 +67,8 @@ export const AdminDashboard = () => {
   const [usuarioTrocaSenha, setUsuarioTrocaSenha] = useState(null);
   const [novaSenhaUsuario, setNovaSenhaUsuario] = useState('');
   const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('');
+  const [erroTrocaSenha, setErroTrocaSenha] = useState('');
+  const [erroNovoUsuario, setErroNovoUsuario] = useState('');
 
   const [animais, setAnimais] = useState([]);
   const [filtroAnimais, setFiltroAnimais] = useState('todos');
@@ -209,6 +211,7 @@ export const AdminDashboard = () => {
   const salvarNovoUsuario = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    setErroNovoUsuario('');
     setIsSubmitting(true);
     try {
       await api.cadastrarUsuario(formularioUsuario);
@@ -217,7 +220,7 @@ export const AdminDashboard = () => {
       setFormularioUsuario({ name: '', email: '', password: '' });
       carregarUsuarios();
     } catch (erro) {
-      exibirNotificacao(erro.message || 'Erro ao cadastrar voluntário.', 'error');
+      setErroNovoUsuario(erro.message || 'Erro ao cadastrar voluntário.');
     } finally {
       setIsSubmitting(false);
     }
@@ -226,12 +229,13 @@ export const AdminDashboard = () => {
   const salvarNovaSenha = async (e) => {
     e.preventDefault();
     if (!usuarioTrocaSenha || isSubmitting) return;
+    setErroTrocaSenha('');
     if (novaSenhaUsuario.length < 6) {
-      exibirNotificacao('A nova senha deve ter pelo menos 6 caracteres.', 'error');
+      setErroTrocaSenha('A nova senha deve ter pelo menos 6 caracteres.');
       return;
     }
     if (novaSenhaUsuario !== confirmarNovaSenha) {
-      exibirNotificacao('As senhas informadas não conferem.', 'error');
+      setErroTrocaSenha('As senhas devem ser iguais.');
       return;
     }
 
@@ -242,8 +246,9 @@ export const AdminDashboard = () => {
       setUsuarioTrocaSenha(null);
       setNovaSenhaUsuario('');
       setConfirmarNovaSenha('');
+      setErroTrocaSenha('');
     } catch (erro) {
-      exibirNotificacao(erro.message || 'Erro ao alterar senha.', 'error');
+      setErroTrocaSenha(erro.message || 'Erro ao alterar senha.');
     } finally {
       setIsSubmitting(false);
     }
@@ -1102,6 +1107,7 @@ export const AdminDashboard = () => {
               size="sm"
               onClick={() => {
                 setFormularioUsuario({ name: '', email: '', password: '' });
+                setErroNovoUsuario('');
                 setModalNovoUsuarioAberto(true);
               }}
               className="btn-apia-orange px-3 py-2 fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0"
@@ -1156,6 +1162,7 @@ export const AdminDashboard = () => {
                             setUsuarioTrocaSenha(u);
                             setNovaSenhaUsuario('');
                             setConfirmarNovaSenha('');
+                            setErroTrocaSenha('');
                           }}
                           className="d-inline-flex align-items-center gap-1"
                         >
@@ -1739,6 +1746,12 @@ export const AdminDashboard = () => {
         </Modal.Header>
         <Form onSubmit={salvarNovoUsuario}>
           <Modal.Body className="p-4">
+            {erroNovoUsuario && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroNovoUsuario}</span>
+              </Alert>
+            )}
             <Form.Group className="mb-3">
               <Form.Label className="small fw-semibold">Nome completo *</Form.Label>
               <Form.Control
@@ -1819,6 +1832,12 @@ export const AdminDashboard = () => {
         </Modal.Header>
         <Form onSubmit={salvarNovaSenha}>
           <Modal.Body className="p-4">
+            {erroTrocaSenha && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroTrocaSenha}</span>
+              </Alert>
+            )}
             <Form.Group className="mb-3">
               <Form.Label className="small fw-semibold">Nova senha *</Form.Label>
               <Form.Control
@@ -1828,7 +1847,10 @@ export const AdminDashboard = () => {
                 minLength={6}
                 placeholder="Mínimo 6 caracteres"
                 value={novaSenhaUsuario}
-                onChange={(e) => setNovaSenhaUsuario(e.target.value)}
+                onChange={(e) => {
+                  setNovaSenhaUsuario(e.target.value);
+                  if (erroTrocaSenha) setErroTrocaSenha('');
+                }}
               />
             </Form.Group>
             <Form.Group className="mb-0">
@@ -1840,7 +1862,10 @@ export const AdminDashboard = () => {
                 minLength={6}
                 placeholder="Repita a nova senha"
                 value={confirmarNovaSenha}
-                onChange={(e) => setConfirmarNovaSenha(e.target.value)}
+                onChange={(e) => {
+                  setConfirmarNovaSenha(e.target.value);
+                  if (erroTrocaSenha) setErroTrocaSenha('');
+                }}
               />
             </Form.Group>
           </Modal.Body>
