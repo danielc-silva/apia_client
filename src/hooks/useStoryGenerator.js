@@ -748,6 +748,7 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
 
 /**
  * Renderiza o canvas 1080x1920 (Story 9:16) para Notícia / Evento
+ * Ajusta dinamicamente o tamanho da imagem de acordo com a quantidade de texto da descrição.
  */
 function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
   const canvas = document.createElement('canvas');
@@ -755,85 +756,122 @@ function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
   canvas.height = STORY_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO INSTITUCIONAL
-  const gradFundo = ctx.createLinearGradient(0, 0, 0, STORY_HEIGHT);
-  gradFundo.addColorStop(0, CORES.verdeEscuro);
-  gradFundo.addColorStop(0.6, '#183929');
-  gradFundo.addColorStop(1, CORES.verdeMaisEscuro);
-  ctx.fillStyle = gradFundo;
-  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
+  desenharFundoEditorial(ctx, STORY_WIDTH, STORY_HEIGHT);
 
   // 2. CABEÇALHO COM LOGOTIPO OFICIAL DA APIA
-  const headerY = 275;
+  const headerY = 156;
+  const headerH = 112;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 220, headerY, 640, 114, 30);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 6;
+  desenharRetanguloArredondado(ctx, 210, headerY, 660, headerH, 30);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
   ctx.fill();
   ctx.restore();
 
   if (imgLogo) {
-    const alturaLogo = 82;
+    const alturaLogo = 80;
     const larguraLogo = (imgLogo.naturalWidth / imgLogo.naturalHeight) * alturaLogo;
-    ctx.drawImage(imgLogo, 252, headerY + 16, larguraLogo, alturaLogo);
+    ctx.drawImage(imgLogo, 242, headerY + 16, larguraLogo, alturaLogo);
   }
 
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#E32626';
-  ctx.font = '800 34px Montserrat, Inter, Poppins, sans-serif';
-  ctx.fillText('ONG APIA', 402, headerY + 46);
+  ctx.fillStyle = '#DC2626';
+  ctx.font = '800 33px Montserrat, Inter, Poppins, sans-serif';
+  ctx.fillText('ONG APIA', 392, headerY + 45);
 
   ctx.fillStyle = CORES.verdeEscuro;
   ctx.font = '700 18px Inter, Poppins, sans-serif';
-  ctx.fillText('Protetores Incondicionais dos Animais', 402, headerY + 73);
+  ctx.fillText('Protetores Incondicionais dos Animais', 392, headerY + 72);
 
   ctx.fillStyle = CORES.laranja;
-  ctx.font = '700 17px Montserrat, Inter, sans-serif';
-  ctx.fillText('LAGOA VERMELHA - RS', 402, headerY + 97);
+  ctx.font = '700 16px Montserrat, Inter, sans-serif';
+  ctx.fillText('LAGOA VERMELHA • RS', 392, headerY + 95);
   ctx.restore();
 
-  // Faixa Laranja Principal
-  const bannerY = headerY + 136; // 411
+  // Faixa Laranja com Gradiente
+  const bannerY = 288;
+  const bannerH = 72;
   ctx.save();
-  desenharRetanguloArredondado(ctx, 170, bannerY, 740, 76, 38);
-  ctx.fillStyle = CORES.laranja;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  desenharRetanguloArredondado(ctx, 175, bannerY, 730, bannerH, 36);
+  const gradBanner = ctx.createLinearGradient(175, bannerY, 905, bannerY + bannerH);
+  gradBanner.addColorStop(0, '#F76E50');
+  gradBanner.addColorStop(1, '#DC4C31');
+  ctx.fillStyle = gradBanner;
+  ctx.shadowColor = 'rgba(220, 76, 49, 0.42)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = CORES.branco;
-  ctx.font = '800 33px Inter, Poppins, sans-serif';
-  ctx.fillText('📢 NOTÍCIAS E EVENTOS', STORY_WIDTH / 2, bannerY + 40);
+  ctx.font = '800 32px Inter, Poppins, sans-serif';
+  ctx.fillText('📢  NOTÍCIAS E EVENTOS', STORY_WIDTH / 2, bannerY + bannerH / 2 + 1);
   ctx.restore();
 
-  // 3. CARD CENTRAL BRANCO
-  const cardX = 110;
-  const cardY = bannerY + 102; // 513
-  const cardW = 860;
-  const cardH = 916;
+  // 3. CARD CENTRAL PREMIUM
+  const cardX = 72;
+  const cardY = 382;
+  const cardW = 936;
+  const cardH = 1152;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 40);
-  ctx.fillStyle = CORES.branco;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 16;
+  desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 42);
+  const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+  gradCard.addColorStop(0, '#FFFFFF');
+  gradCard.addColorStop(1, '#F6FAF7');
+  ctx.fillStyle = gradCard;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 18;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 
   const imgParaUsar = imgEvento || imgLogo;
+  const padInterno = 36;
+  const boxX = cardX + padInterno;
+  const boxW = cardW - padInterno * 2;
+  const textoTitulo = (evento.title || 'Comunicado Oficial').toUpperCase();
+  const textoDesc =
+    evento.description || 'Acompanhe os detalhes e participe das ações da ONG APIA.';
+
+  // Pré-calcula linhas do título e da descrição para dar todo o espaço livre à foto
+  ctx.font = '800 38px Inter, Poppins, sans-serif';
+  const linhasTitulo = quebrarTextoEmLinhas(ctx, textoTitulo, boxW - 20, 2);
+  const alturaTitulo = linhasTitulo.length * 46;
+
+  ctx.font = '500 24px Inter, Poppins, sans-serif';
+  const lineHeightDesc = 35;
+  let linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 56, 12);
+  let boxH = Math.max(88, linhasDesc.length * lineHeightDesc + 44);
+
   let cursorY = cardY + 30;
 
   if (imgParaUsar) {
-    const maxFotoW = 740;
-    const maxFotoH = 380;
+    const alturaBadgeEGaps = 16 + 42 + 44; // gap foto->badge + badge + gap->título
+    const espacoFixo = 30 + 30 + alturaBadgeEGaps + alturaTitulo + 26;
+    const minFotoH = 360;
+    const maxBoxHPermitido = Math.max(120, cardH - espacoFixo - minFotoH);
+
+    if (boxH > maxBoxHPermitido) {
+      boxH = maxBoxHPermitido;
+      const maxLinhas = Math.max(2, Math.floor((boxH - 40) / lineHeightDesc));
+      linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 56, maxLinhas);
+    }
+
+    const maxFotoW = boxW;
+    const maxFotoH = Math.max(minFotoH, Math.min(780, cardH - espacoFixo - boxH));
     const propImg = (imgParaUsar.naturalWidth || 1) / (imgParaUsar.naturalHeight || 1);
 
     let fotoW = maxFotoW;
@@ -843,29 +881,35 @@ function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
       fotoW = fotoH * propImg;
     }
 
+    // Centraliza verticalmente caso a imagem horizontal seja mais baixa que maxFotoH
+    const sobraVertical = Math.max(0, maxFotoH - fotoH);
     const fotoX = (STORY_WIDTH - fotoW) / 2;
-    const fotoY = cursorY;
+    const fotoY = cursorY + Math.round(sobraVertical / 2);
 
     ctx.save();
-    desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 26);
-    ctx.fillStyle = CORES.verdeClaro;
+    desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 30);
+    ctx.fillStyle = '#E4EFE8';
+    ctx.shadowColor = 'rgba(18, 44, 32, 0.16)';
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 8;
     ctx.fill();
     ctx.restore();
 
     ctx.save();
-    desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 20);
+    desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 24);
     ctx.clip();
     ctx.drawImage(imgParaUsar, fotoX, fotoY, fotoW, fotoH);
     ctx.restore();
 
-    // Badge de data logo abaixo da foto sem cortar nem sobrepor a imagem
+    // Badge de data logo abaixo da foto sem cortar a imagem
     const badgeY = fotoY + fotoH + 16;
-    const textoData = `📅 ${formatarDataEvento(evento.date)} • Lagoa Vermelha - RS`;
+    const textoData = `📅  ${formatarDataEvento(evento.date)} • Lagoa Vermelha - RS`;
     ctx.save();
     desenharRetanguloArredondado(ctx, (STORY_WIDTH - 480) / 2, badgeY, 480, 42, 21);
     ctx.fillStyle = CORES.verdeEscuro;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-    ctx.shadowBlur = 10;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
     ctx.fill();
     ctx.fillStyle = CORES.branco;
     ctx.font = '700 18px Inter, Poppins, sans-serif';
@@ -874,70 +918,63 @@ function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
     ctx.fillText(textoData, STORY_WIDTH / 2, badgeY + 21);
     ctx.restore();
 
-    cursorY = badgeY + 42 + 46;
+    cursorY = badgeY + 42 + 44;
   } else {
     cursorY = cardY + 90;
+    boxH = cardY + cardH - (cursorY + alturaTitulo + 26) - 36;
+    const maxLinhas = Math.max(3, Math.floor((boxH - 44) / lineHeightDesc));
+    linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 56, maxLinhas);
   }
 
-  // Título da Notícia / Evento (até 2 linhas)
+  // Título da Notícia / Evento + linha decorativa
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.font = '800 40px Inter, Poppins, sans-serif';
-  const linhasTitulo = quebrarTextoEmLinhas(
-    ctx,
-    (evento.title || 'Comunicado Oficial').toUpperCase(),
-    cardW - 90,
-    2
-  );
+  ctx.font = '800 38px Inter, Poppins, sans-serif';
   linhasTitulo.forEach((linha, idx) => {
-    ctx.fillText(linha, STORY_WIDTH / 2, cursorY + idx * 48);
+    ctx.fillText(linha, STORY_WIDTH / 2, cursorY + idx * 46);
   });
+
+  const linhaY = cursorY + (linhasTitulo.length - 1) * 46 + 12;
+  desenharRetanguloArredondado(ctx, (STORY_WIDTH - 72) / 2, linhaY, 72, 5, 3);
+  ctx.fillStyle = CORES.laranja;
+  ctx.fill();
   ctx.restore();
 
-  cursorY += linhasTitulo.length * 48 + 20;
-
   // Caixa suave para a descrição da notícia
-  const boxX = cardX + 40;
-  const boxY = cursorY;
-  const boxW = cardW - 80;
-  const boxH = cardY + cardH - boxY - 40;
+  const boxY = linhaY + 20;
+  const alturaFinalBox = Math.max(84, Math.min(boxH, cardY + cardH - boxY - 28));
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, boxX, boxY, boxW, boxH, 26);
-  ctx.fillStyle = CORES.verdeClaro;
+  desenharRetanguloArredondado(ctx, boxX, boxY, boxW, alturaFinalBox, 24);
+  const gradBox = ctx.createLinearGradient(boxX, boxY, boxX, boxY + alturaFinalBox);
+  gradBox.addColorStop(0, '#F6FAF7');
+  gradBox.addColorStop(1, '#EBF3EE');
+  ctx.fillStyle = gradBox;
   ctx.fill();
-  ctx.strokeStyle = CORES.bordaSuave;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#D3E3D9';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = CORES.grafite;
-  ctx.font = '500 25px Inter, Poppins, sans-serif';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '500 24px Inter, Poppins, sans-serif';
 
-  const maxLinhasDesc = Math.max(3, Math.floor((boxH - 50) / 38));
-  const linhasDesc = quebrarTextoEmLinhas(
-    ctx,
-    evento.description || 'Acompanhe os detalhes e participe das ações da ONG APIA.',
-    boxW - 60,
-    maxLinhasDesc
-  );
-
-  const alturaTotalTexto = linhasDesc.length * 38;
-  const inicioTextoY = boxY + (boxH - alturaTotalTexto) / 2 + 28;
+  const alturaTotalTexto = linhasDesc.length * lineHeightDesc;
+  const inicioTextoY = boxY + (alturaFinalBox - alturaTotalTexto) / 2 + 25;
 
   linhasDesc.forEach((linha, idx) => {
-    ctx.fillText(linha, STORY_WIDTH / 2, inicioTextoY + idx * 38);
+    ctx.fillText(linha, STORY_WIDTH / 2, inicioTextoY + idx * lineHeightDesc);
   });
   ctx.restore();
 
-  // 4. RODAPÉ COMPACTO
+  // 4. RODAPÉ GLASSMORPHISM
   const footerTextoY = cardY + cardH + 46;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.verdeMenta;
-  ctx.font = '600 26px Inter, Poppins, sans-serif';
+  ctx.font = '600 25px Inter, Poppins, sans-serif';
   ctx.fillText(
     'Participe e apoie a causa animal em Lagoa Vermelha!',
     STORY_WIDTH / 2,
@@ -945,23 +982,23 @@ function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
   );
   ctx.restore();
 
-  const ctaX = 140;
+  const ctaX = 72;
   const ctaY = footerTextoY + 22;
-  const ctaW = STORY_WIDTH - 280;
+  const ctaW = STORY_WIDTH - 144;
   const ctaH = 132;
 
   ctx.save();
   desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 34);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.branco;
   ctx.font = '800 35px Inter, Poppins, sans-serif';
-  ctx.fillText('📸 @ongapia.oficial', STORY_WIDTH / 2, ctaY + 56);
+  ctx.fillText('📸  @ongapia.oficial', STORY_WIDTH / 2, ctaY + 56);
 
   ctx.fillStyle = CORES.verdeMenta;
   ctx.font = '700 26px Inter, Poppins, sans-serif';
@@ -973,6 +1010,7 @@ function desenharCanvasStoryEvento(evento, imgEvento, imgLogo) {
 
 /**
  * Renderiza o canvas 1080x1080 (Feed 1:1) para Notícia / Evento
+ * Ajusta dinamicamente o tamanho da imagem de acordo com a quantidade de texto da descrição.
  */
 function desenharCanvasFeedEvento(evento, imgEvento, imgLogo) {
   const canvas = document.createElement('canvas');
@@ -980,84 +1018,119 @@ function desenharCanvasFeedEvento(evento, imgEvento, imgLogo) {
   canvas.height = FEED_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO INSTITUCIONAL
-  const gradFundo = ctx.createLinearGradient(0, 0, 0, FEED_HEIGHT);
-  gradFundo.addColorStop(0, CORES.verdeEscuro);
-  gradFundo.addColorStop(0.6, '#183929');
-  gradFundo.addColorStop(1, CORES.verdeMaisEscuro);
-  ctx.fillStyle = gradFundo;
-  ctx.fillRect(0, 0, FEED_WIDTH, FEED_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
+  desenharFundoEditorial(ctx, FEED_WIDTH, FEED_HEIGHT);
 
   // 2. CABEÇALHO SUPERIOR
-  const topY = 30;
-  const headerH = 92;
+  const topY = 20;
+  const headerH = 74;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 60, topY, 540, headerH, 26);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
+  desenharRetanguloArredondado(ctx, 40, topY, 560, headerH, 24);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fill();
   ctx.restore();
 
   if (imgLogo) {
-    const alturaLogo = 66;
+    const alturaLogo = 54;
     const larguraLogo = (imgLogo.naturalWidth / imgLogo.naturalHeight) * alturaLogo;
-    ctx.drawImage(imgLogo, 82, topY + 13, larguraLogo, alturaLogo);
+    ctx.drawImage(imgLogo, 60, topY + 10, larguraLogo, alturaLogo);
   }
 
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#E32626';
-  ctx.font = '800 28px Montserrat, Inter, Poppins, sans-serif';
-  ctx.fillText('ONG APIA', 204, topY + 37);
+  ctx.fillStyle = '#DC2626';
+  ctx.font = '800 25px Montserrat, Inter, Poppins, sans-serif';
+  ctx.fillText('ONG APIA', 172, topY + 30);
 
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.font = '700 15px Inter, Poppins, sans-serif';
-  ctx.fillText('Protetores Incondicionais dos Animais', 204, topY + 59);
+  ctx.font = '700 14px Inter, Poppins, sans-serif';
+  ctx.fillText('Protetores Incondicionais dos Animais', 172, topY + 49);
 
   ctx.fillStyle = CORES.laranja;
-  ctx.font = '700 14px Montserrat, Inter, sans-serif';
-  ctx.fillText('LAGOA VERMELHA - RS', 204, topY + 79);
+  ctx.font = '700 13px Montserrat, Inter, sans-serif';
+  ctx.fillText('LAGOA VERMELHA • RS', 172, topY + 65);
   ctx.restore();
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 620, topY + 8, 400, 76, 38);
-  ctx.fillStyle = CORES.laranja;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
+  desenharRetanguloArredondado(ctx, 618, topY + 3, 422, 68, 34);
+  const gradBanner = ctx.createLinearGradient(618, topY, 1040, topY + 70);
+  gradBanner.addColorStop(0, '#F76E50');
+  gradBanner.addColorStop(1, '#DC4C31');
+  ctx.fillStyle = gradBanner;
+  ctx.shadowColor = 'rgba(220, 76, 49, 0.4)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = CORES.branco;
-  ctx.font = '800 24px Inter, Poppins, sans-serif';
-  ctx.fillText('📢 NOTÍCIAS & EVENTOS', 820, topY + 46);
+  ctx.font = '800 23px Inter, Poppins, sans-serif';
+  ctx.fillText('📢  NOTÍCIAS & EVENTOS', 829, topY + 37);
   ctx.restore();
 
-  // 3. CARD CENTRAL BRANCO
-  const cardX = 60;
-  const cardY = 144;
-  const cardW = 960;
-  const cardH = 776;
+  // 3. CARD CENTRAL PREMIUM
+  const cardX = 40;
+  const cardY = 108;
+  const cardW = 1000;
+  const cardH = 862;
 
   ctx.save();
   desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 36);
-  ctx.fillStyle = CORES.branco;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-  ctx.shadowBlur = 30;
-  ctx.shadowOffsetY = 12;
+  const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+  gradCard.addColorStop(0, '#FFFFFF');
+  gradCard.addColorStop(1, '#F6FAF7');
+  ctx.fillStyle = gradCard;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+  ctx.shadowBlur = 34;
+  ctx.shadowOffsetY = 14;
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 
   const imgParaUsar = imgEvento || imgLogo;
-  let cursorY = cardY + 22;
+  const padInterno = 32;
+  const boxX = cardX + padInterno;
+  const boxW = cardW - padInterno * 2;
+  const textoTitulo = (evento.title || 'Comunicado Oficial').toUpperCase();
+  const textoDesc =
+    evento.description || 'Acompanhe os detalhes e participe das ações da ONG APIA.';
+
+  // Pré-calcula linhas do título e da descrição para dar todo o espaço livre à foto
+  ctx.font = '800 34px Inter, Poppins, sans-serif';
+  const linhasTitulo = quebrarTextoEmLinhas(ctx, textoTitulo, boxW - 20, 2);
+  const alturaTitulo = linhasTitulo.length * 40;
+
+  ctx.font = '500 21px Inter, Poppins, sans-serif';
+  const lineHeightDesc = 30;
+  let linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 48, 8);
+  let boxH = Math.max(70, linhasDesc.length * lineHeightDesc + 34);
+
+  let cursorY = cardY + 20;
 
   if (imgParaUsar) {
-    const maxFotoW = 820;
-    const maxFotoH = 320;
+    const alturaBadgeEGaps = 12 + 38 + 38;
+    const espacoFixo = 20 + 20 + alturaBadgeEGaps + alturaTitulo + 22;
+    const minFotoH = 260;
+    const maxBoxHPermitido = Math.max(96, cardH - espacoFixo - minFotoH);
+
+    if (boxH > maxBoxHPermitido) {
+      boxH = maxBoxHPermitido;
+      const maxLinhas = Math.max(2, Math.floor((boxH - 30) / lineHeightDesc));
+      linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 48, maxLinhas);
+    }
+
+    const maxFotoW = boxW;
+    const maxFotoH = Math.max(minFotoH, Math.min(580, cardH - espacoFixo - boxH));
     const propImg = (imgParaUsar.naturalWidth || 1) / (imgParaUsar.naturalHeight || 1);
 
     let fotoW = maxFotoW;
@@ -1067,28 +1140,33 @@ function desenharCanvasFeedEvento(evento, imgEvento, imgLogo) {
       fotoW = fotoH * propImg;
     }
 
+    const sobraVertical = Math.max(0, maxFotoH - fotoH);
     const fotoX = (FEED_WIDTH - fotoW) / 2;
-    const fotoY = cursorY;
+    const fotoY = cursorY + Math.round(sobraVertical / 2);
 
     ctx.save();
-    desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 24);
-    ctx.fillStyle = CORES.verdeClaro;
+    desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 26);
+    ctx.fillStyle = '#E4EFE8';
+    ctx.shadowColor = 'rgba(18, 44, 32, 0.14)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
     ctx.fill();
     ctx.restore();
 
     ctx.save();
-    desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 18);
+    desenharRetanguloArredondado(ctx, fotoX, fotoY, fotoW, fotoH, 20);
     ctx.clip();
     ctx.drawImage(imgParaUsar, fotoX, fotoY, fotoW, fotoH);
     ctx.restore();
 
-    const badgeY = fotoY + fotoH + 14;
-    const textoData = `📅 ${formatarDataEvento(evento.date)} • Lagoa Vermelha - RS`;
+    const badgeY = fotoY + fotoH + 12;
+    const textoData = `📅  ${formatarDataEvento(evento.date)} • Lagoa Vermelha - RS`;
     ctx.save();
     desenharRetanguloArredondado(ctx, (FEED_WIDTH - 440) / 2, badgeY, 440, 38, 19);
     ctx.fillStyle = CORES.verdeEscuro;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
     ctx.fill();
     ctx.fillStyle = CORES.branco;
     ctx.font = '700 17px Inter, Poppins, sans-serif';
@@ -1097,93 +1175,86 @@ function desenharCanvasFeedEvento(evento, imgEvento, imgLogo) {
     ctx.fillText(textoData, FEED_WIDTH / 2, badgeY + 19);
     ctx.restore();
 
-    cursorY = badgeY + 38 + 40;
+    cursorY = badgeY + 38 + 38;
   } else {
     cursorY = cardY + 70;
+    boxH = cardY + cardH - (cursorY + alturaTitulo + 22) - 24;
+    const maxLinhas = Math.max(2, Math.floor((boxH - 34) / lineHeightDesc));
+    linhasDesc = quebrarTextoEmLinhas(ctx, textoDesc, boxW - 48, maxLinhas);
   }
 
-  // Título da Notícia / Evento
+  // Título da Notícia / Evento + linha decorativa
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = CORES.verdeEscuro;
-  ctx.font = '800 36px Inter, Poppins, sans-serif';
-  const linhasTitulo = quebrarTextoEmLinhas(
-    ctx,
-    (evento.title || 'Comunicado Oficial').toUpperCase(),
-    cardW - 80,
-    2
-  );
+  ctx.font = '800 34px Inter, Poppins, sans-serif';
   linhasTitulo.forEach((linha, idx) => {
-    ctx.fillText(linha, FEED_WIDTH / 2, cursorY + idx * 42);
+    ctx.fillText(linha, FEED_WIDTH / 2, cursorY + idx * 40);
   });
+
+  const linhaY = cursorY + (linhasTitulo.length - 1) * 40 + 10;
+  desenharRetanguloArredondado(ctx, (FEED_WIDTH - 60) / 2, linhaY, 60, 4, 2);
+  ctx.fillStyle = CORES.laranja;
+  ctx.fill();
   ctx.restore();
 
-  cursorY += linhasTitulo.length * 42 + 14;
-
   // Caixa suave para descrição
-  const boxX = cardX + 36;
-  const boxY = cursorY;
-  const boxW = cardW - 72;
-  const boxH = cardY + cardH - boxY - 30;
+  const boxY = linhaY + 16;
+  const alturaFinalBox = Math.max(68, Math.min(boxH, cardY + cardH - boxY - 20));
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, boxX, boxY, boxW, boxH, 22);
-  ctx.fillStyle = CORES.verdeClaro;
+  desenharRetanguloArredondado(ctx, boxX, boxY, boxW, alturaFinalBox, 20);
+  const gradBox = ctx.createLinearGradient(boxX, boxY, boxX, boxY + alturaFinalBox);
+  gradBox.addColorStop(0, '#F6FAF7');
+  gradBox.addColorStop(1, '#EBF3EE');
+  ctx.fillStyle = gradBox;
   ctx.fill();
-  ctx.strokeStyle = CORES.bordaSuave;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#D3E3D9';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = CORES.grafite;
-  ctx.font = '500 22px Inter, Poppins, sans-serif';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '500 21px Inter, Poppins, sans-serif';
 
-  const maxLinhasDesc = Math.max(2, Math.floor((boxH - 36) / 33));
-  const linhasDesc = quebrarTextoEmLinhas(
-    ctx,
-    evento.description || 'Acompanhe os detalhes e participe das ações da ONG APIA.',
-    boxW - 50,
-    maxLinhasDesc
-  );
-
-  const alturaTotalTexto = linhasDesc.length * 33;
-  const inicioTextoY = boxY + (boxH - alturaTotalTexto) / 2 + 24;
+  const alturaTotalTexto = linhasDesc.length * lineHeightDesc;
+  const inicioTextoY = boxY + (alturaFinalBox - alturaTotalTexto) / 2 + 22;
 
   linhasDesc.forEach((linha, idx) => {
-    ctx.fillText(linha, FEED_WIDTH / 2, inicioTextoY + idx * 33);
+    ctx.fillText(linha, FEED_WIDTH / 2, inicioTextoY + idx * lineHeightDesc);
   });
   ctx.restore();
 
-  // 4. RODAPÉ COMPACTO
-  const ctaX = 60;
-  const ctaY = 942;
-  const ctaW = 960;
-  const ctaH = 108;
+  // 4. RODAPÉ GLASSMORPHISM
+  const ctaX = 40;
+  const ctaY = 984;
+  const ctaW = 1000;
+  const ctaH = 78;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 28);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 24);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = CORES.verdeMenta;
-  ctx.font = '600 21px Inter, Poppins, sans-serif';
+  ctx.font = '600 18px Inter, Poppins, sans-serif';
   ctx.fillText(
     'Participe e apoie a causa animal! Entre em contato conosco:',
     FEED_WIDTH / 2,
-    ctaY + 36
+    ctaY + 28
   );
 
   ctx.fillStyle = CORES.branco;
-  ctx.font = '800 28px Inter, Poppins, sans-serif';
+  ctx.font = '800 25px Inter, Poppins, sans-serif';
   ctx.fillText(
-    '📸 @ongapia.oficial   •   WhatsApp: (54) 99654-6910',
+    '📸  @ongapia.oficial   •   WhatsApp: (54) 99654-6910',
     FEED_WIDTH / 2,
-    ctaY + 80
+    ctaY + 59
   );
   ctx.restore();
 
