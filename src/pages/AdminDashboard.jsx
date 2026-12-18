@@ -39,6 +39,78 @@ import { ImageCropperModal } from '../components/ImageCropperModal.jsx';
 import { SharePetModal } from '../components/SharePetModal.jsx';
 import { ShareEventModal } from '../components/ShareEventModal.jsx';
 
+const ITENS_POR_PAGINA_ANIMAIS = 15;
+const ITENS_POR_PAGINA_OUTROS = 10;
+
+function gerarListaPaginas(paginaAtual, totalPaginas) {
+  if (totalPaginas <= 7) {
+    return Array.from({ length: totalPaginas }, (_, i) => i + 1);
+  }
+  const paginas = [1];
+  const inicio = Math.max(2, paginaAtual - 1);
+  const fim = Math.min(totalPaginas - 1, paginaAtual + 1);
+  if (inicio > 2) paginas.push('...');
+  for (let p = inicio; p <= fim; p++) paginas.push(p);
+  if (fim < totalPaginas - 1) paginas.push('...');
+  paginas.push(totalPaginas);
+  return paginas;
+}
+
+function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina, rotulo = 'itens' }) {
+  const totalPaginas = Math.ceil(totalItens / itensPorPagina);
+  if (totalPaginas <= 1) return null;
+
+  const inicio = (paginaAtual - 1) * itensPorPagina + 1;
+  const fim = Math.min(paginaAtual * itensPorPagina, totalItens);
+  const paginas = gerarListaPaginas(paginaAtual, totalPaginas);
+
+  return (
+    <div className="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 px-3 py-3 border-top bg-light">
+      <small className="text-muted fw-medium">
+        Mostrando {inicio}–{fim} de {totalItens} {rotulo}
+      </small>
+      <div className="d-flex flex-wrap align-items-center gap-1">
+        <Button
+          size="sm"
+          variant="outline-secondary"
+          disabled={paginaAtual <= 1}
+          onClick={() => aoMudarPagina(paginaAtual - 1)}
+          className="px-2 py-1 bg-white"
+        >
+          Anterior
+        </Button>
+        {paginas.map((item, idx) =>
+          item === '...' ? (
+            <span key={`sep-${idx}`} className="px-2 small text-muted">
+              …
+            </span>
+          ) : (
+            <Button
+              key={item}
+              size="sm"
+              variant={item === paginaAtual ? 'success' : 'outline-secondary'}
+              onClick={() => aoMudarPagina(item)}
+              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : 'bg-white'}`}
+              style={{ minWidth: '32px' }}
+            >
+              {item}
+            </Button>
+          )
+        )}
+        <Button
+          size="sm"
+          variant="outline-secondary"
+          disabled={paginaAtual >= totalPaginas}
+          onClick={() => aoMudarPagina(paginaAtual + 1)}
+          className="px-2 py-1 bg-white"
+        >
+          Próxima
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 const FORMULARIO_CARD_VAZIO = {
   title: '',
   description: '',
@@ -74,14 +146,17 @@ export const AdminDashboard = () => {
   const [animais, setAnimais] = useState([]);
   const [filtroAnimais, setFiltroAnimais] = useState('todos');
   const [buscaAnimais, setBuscaAnimais] = useState('');
+  const [paginaAnimais, setPaginaAnimais] = useState(1);
   const [carregandoAnimais, setCarregandoAnimais] = useState(false);
   const [erroAnimais, setErroAnimais] = useState('');
 
   const [eventos, setEventos] = useState([]);
+  const [paginaEventos, setPaginaEventos] = useState(1);
   const [carregandoEventos, setCarregandoEventos] = useState(false);
   const [erroEventos, setErroEventos] = useState('');
 
   const [cardsAjuda, setCardsAjuda] = useState([]);
+  const [paginaCards, setPaginaCards] = useState(1);
   const [carregandoCards, setCarregandoCards] = useState(false);
   const [erroCards, setErroCards] = useState('');
   const [modalCardAberto, setModalCardAberto] = useState(false);
@@ -656,6 +731,27 @@ export const AdminDashboard = () => {
   const totalDisponiveis = animais.filter((a) => a.status === 'disponivel').length;
   const totalAdotados = animais.filter((a) => a.status === 'adotado').length;
 
+  const totalPaginasAnimais = Math.max(1, Math.ceil(animaisFiltrados.length / ITENS_POR_PAGINA_ANIMAIS));
+  const paginaAnimaisSegura = Math.min(paginaAnimais, totalPaginasAnimais);
+  const animaisPaginados = animaisFiltrados.slice(
+    (paginaAnimaisSegura - 1) * ITENS_POR_PAGINA_ANIMAIS,
+    paginaAnimaisSegura * ITENS_POR_PAGINA_ANIMAIS
+  );
+
+  const totalPaginasEventos = Math.max(1, Math.ceil(eventos.length / ITENS_POR_PAGINA_OUTROS));
+  const paginaEventosSegura = Math.min(paginaEventos, totalPaginasEventos);
+  const eventosPaginados = eventos.slice(
+    (paginaEventosSegura - 1) * ITENS_POR_PAGINA_OUTROS,
+    paginaEventosSegura * ITENS_POR_PAGINA_OUTROS
+  );
+
+  const totalPaginasCards = Math.max(1, Math.ceil(cardsAjuda.length / ITENS_POR_PAGINA_OUTROS));
+  const paginaCardsSegura = Math.min(paginaCards, totalPaginasCards);
+  const cardsPaginados = cardsAjuda.slice(
+    (paginaCardsSegura - 1) * ITENS_POR_PAGINA_OUTROS,
+    paginaCardsSegura * ITENS_POR_PAGINA_OUTROS
+  );
+
   return (
     <Container className="py-4">
       {/* Cabeçalho do Painel */}
@@ -794,19 +890,28 @@ export const AdminDashboard = () => {
               <ButtonGroup size="sm">
                 <Button
                   variant={filtroAnimais === 'todos' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('todos')}
+                  onClick={() => {
+                    setFiltroAnimais('todos');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Todos
                 </Button>
                 <Button
                   variant={filtroAnimais === 'disponivel' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('disponivel')}
+                  onClick={() => {
+                    setFiltroAnimais('disponivel');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Disponíveis
                 </Button>
                 <Button
                   variant={filtroAnimais === 'adotado' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('adotado')}
+                  onClick={() => {
+                    setFiltroAnimais('adotado');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Finais Felizes
                 </Button>
@@ -817,7 +922,10 @@ export const AdminDashboard = () => {
                 type="text"
                 placeholder="Buscar por nome..."
                 value={buscaAnimais}
-                onChange={(e) => setBuscaAnimais(e.target.value)}
+                onChange={(e) => {
+                  setBuscaAnimais(e.target.value);
+                  setPaginaAnimais(1);
+                }}
                 style={{ width: '210px' }}
                 className="bg-white"
               />
@@ -848,19 +956,22 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum animal cadastrado nesta visualização.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {animaisFiltrados.map((pet) => (
-                  <div
-                    key={pet.id}
-                    className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
-                  >
-                    <div className="d-flex align-items-center gap-3">
-                      <img
-                        src={pet.photoUrl}
-                        alt={pet.name}
-                        className="rounded-3 object-fit-cover border flex-shrink-0"
-                        style={{ width: '72px', height: '72px' }}
-                      />
+              <>
+                <div className="list-group list-group-flush">
+                  {animaisPaginados.map((pet) => (
+                    <div
+                      key={pet.id}
+                      className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                    >
+                      <div className="d-flex align-items-center gap-3">
+                        <img
+                          src={pet.photoUrl}
+                          alt={pet.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="rounded-3 object-fit-cover border flex-shrink-0"
+                          style={{ width: '72px', height: '72px' }}
+                        />
                       <div>
                         <div className="d-flex align-items-center gap-2 mb-1">
                           <h6 className="fw-bold text-apia-dark mb-0">{pet.name}</h6>
@@ -918,7 +1029,15 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaAnimaisSegura}
+                  totalItens={animaisFiltrados.length}
+                  itensPorPagina={ITENS_POR_PAGINA_ANIMAIS}
+                  aoMudarPagina={setPaginaAnimais}
+                  rotulo="animais"
+                />
+              </>
             )}
           </Card>
         </div>
@@ -956,8 +1075,9 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum evento registrado ainda.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {eventos.map((ev) => (
+              <>
+                <div className="list-group list-group-flush">
+                  {eventosPaginados.map((ev) => (
                   <div
                     key={ev.id}
                     className={`list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 ${
@@ -1018,7 +1138,15 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaEventosSegura}
+                  totalItens={eventos.length}
+                  itensPorPagina={ITENS_POR_PAGINA_OUTROS}
+                  aoMudarPagina={setPaginaEventos}
+                  rotulo="eventos"
+                />
+              </>
             )}
           </Card>
         </div>
@@ -1056,8 +1184,9 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum card cadastrado ainda.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {cardsAjuda.map((card) => {
+              <>
+                <div className="list-group list-group-flush">
+                  {cardsPaginados.map((card) => {
                   const Icone = obterIcone(card.icon);
                   return (
                     <div
@@ -1115,7 +1244,15 @@ export const AdminDashboard = () => {
                     </div>
                   );
                 })}
-              </div>
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaCardsSegura}
+                  totalItens={cardsAjuda.length}
+                  itensPorPagina={ITENS_POR_PAGINA_OUTROS}
+                  aoMudarPagina={setPaginaCards}
+                  rotulo="cards"
+                />
+              </>
             )}
           </Card>
         </div>
