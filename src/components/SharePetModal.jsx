@@ -6,7 +6,7 @@ import Spinner from 'react-bootstrap/Spinner';
 import Alert from 'react-bootstrap/Alert';
 import { Copy, Check, Share2, Download, Instagram, CheckCircle2 } from 'lucide-react';
 import { useStoryGenerator } from '../hooks/useStoryGenerator.js';
-import { TEMAS, ORDEM_TEMAS_SELECT, obterTemaPorData } from '../utils/temasSazonais.js';
+import { TEMAS, obterTemaPorData } from '../utils/temasSazonais.js';
 
 export const SharePetModal = ({ pet, isOpen, onClose }) => {
   const [copiado, setCopiado] = useState(false);
@@ -118,14 +118,9 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
             <option value="auto">
               Automático (pela data de hoje — {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome})
             </option>
-            {ORDEM_TEMAS_SELECT.map((id) => {
-              const t = TEMAS[id];
-              return (
-                <option key={id} value={id}>
-                  {t.icone} {t.nome}
-                </option>
-              );
-            })}
+            <option value="padrao">
+              {TEMAS.padrao.icone} {TEMAS.padrao.nome}
+            </option>
           </Form.Select>
         </Form.Group>
 
