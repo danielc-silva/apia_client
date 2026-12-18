@@ -28,13 +28,99 @@ import {
   AlertCircle,
   Shield,
   Share2,
+  Users,
+  KeyRound,
+  UserPlus,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { obterIcone, OPCOES_ICONES, ROTULOS_ICONES } from '../utils/icones.js';
 import { reduzirImagem } from '../utils/imagens.js';
+import { normalizarRedirecionamento } from '../utils/redirecionamento.js';
 import { ImageCropperModal } from '../components/ImageCropperModal.jsx';
 import { SharePetModal } from '../components/SharePetModal.jsx';
 import { ShareEventModal } from '../components/ShareEventModal.jsx';
+
+const ITENS_POR_PAGINA_ANIMAIS = 15;
+const ITENS_POR_PAGINA_OUTROS = 10;
+
+function gerarListaPaginas(paginaAtual, totalPaginas) {
+  if (totalPaginas <= 7) {
+    return Array.from({ length: totalPaginas }, (_, i) => i + 1);
+  }
+  const paginas = [1];
+  const inicio = Math.max(2, paginaAtual - 1);
+  const fim = Math.min(totalPaginas - 1, paginaAtual + 1);
+  if (inicio > 2) paginas.push('...');
+  for (let p = inicio; p <= fim; p++) paginas.push(p);
+  if (fim < totalPaginas - 1) paginas.push('...');
+  paginas.push(totalPaginas);
+  return paginas;
+}
+
+function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina, rotulo = 'itens' }) {
+  const totalPaginas = Math.ceil(totalItens / itensPorPagina);
+  if (totalPaginas <= 1) return null;
+
+  const inicio = (paginaAtual - 1) * itensPorPagina + 1;
+  const fim = Math.min(paginaAtual * itensPorPagina, totalItens);
+  const paginas = gerarListaPaginas(paginaAtual, totalPaginas);
+
+  const irParaPagina = (novaPagina) => {
+    aoMudarPagina(novaPagina);
+    const topoAbas = document.getElementById('admin-abas-topo');
+    if (topoAbas) {
+      topoAbas.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <div className="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 px-3 py-3 border-top bg-light">
+      <small className="text-muted fw-medium">
+        Mostrando {inicio}–{fim} de {totalItens} {rotulo}
+      </small>
+      <div className="d-flex flex-wrap align-items-center gap-1">
+        <Button
+          size="sm"
+          variant="outline-secondary"
+          disabled={paginaAtual <= 1}
+          onClick={() => irParaPagina(paginaAtual - 1)}
+          className="px-2 py-1 bg-white"
+        >
+          Anterior
+        </Button>
+        {paginas.map((item, idx) =>
+          item === '...' ? (
+            <span key={`sep-${idx}`} className="px-2 small text-muted">
+              …
+            </span>
+          ) : (
+            <Button
+              key={item}
+              size="sm"
+              variant={item === paginaAtual ? 'success' : 'outline-secondary'}
+              onClick={() => irParaPagina(item)}
+              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : 'bg-white'}`}
+              style={{ minWidth: '32px' }}
+            >
+              {item}
+            </Button>
+          )
+        )}
+        <Button
+          size="sm"
+          variant="outline-secondary"
+          disabled={paginaAtual >= totalPaginas}
+          onClick={() => irParaPagina(paginaAtual + 1)}
+          className="px-2 py-1 bg-white"
+        >
+          Próxima
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 const FORMULARIO_CARD_VAZIO = {
   title: '',
@@ -49,23 +135,45 @@ const FORMULARIO_CARD_VAZIO = {
 export const AdminDashboard = () => {
   const navigate = useNavigate();
   const [abaAtiva, setAbaAtiva] = useState('animals');
+  const [usuarioAtual, setUsuarioAtual] = useState(() => api.getCurrentUser());
+  const ehAdminGeral = usuarioAtual?.role === 'admin';
+
+  const [usuarios, setUsuarios] = useState([]);
+  const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
+  const [erroUsuarios, setErroUsuarios] = useState('');
+  const [modalNovoUsuarioAberto, setModalNovoUsuarioAberto] = useState(false);
+  const [formularioUsuario, setFormularioUsuario] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [usuarioTrocaSenha, setUsuarioTrocaSenha] = useState(null);
+  const [novaSenhaUsuario, setNovaSenhaUsuario] = useState('');
+  const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('');
+  const [erroTrocaSenha, setErroTrocaSenha] = useState('');
+  const [erroNovoUsuario, setErroNovoUsuario] = useState('');
 
   const [animais, setAnimais] = useState([]);
   const [filtroAnimais, setFiltroAnimais] = useState('todos');
   const [buscaAnimais, setBuscaAnimais] = useState('');
+  const [paginaAnimais, setPaginaAnimais] = useState(1);
   const [carregandoAnimais, setCarregandoAnimais] = useState(false);
   const [erroAnimais, setErroAnimais] = useState('');
 
   const [eventos, setEventos] = useState([]);
+  const [paginaEventos, setPaginaEventos] = useState(1);
   const [carregandoEventos, setCarregandoEventos] = useState(false);
   const [erroEventos, setErroEventos] = useState('');
 
   const [cardsAjuda, setCardsAjuda] = useState([]);
+  const [paginaCards, setPaginaCards] = useState(1);
   const [carregandoCards, setCarregandoCards] = useState(false);
   const [erroCards, setErroCards] = useState('');
   const [modalCardAberto, setModalCardAberto] = useState(false);
   const [idCardEdicao, setIdCardEdicao] = useState(null);
   const [formularioCard, setFormularioCard] = useState(FORMULARIO_CARD_VAZIO);
+  const [erroCard, setErroCard] = useState('');
   const [imagensPasso, setImagensPasso] = useState([]);
   const [carregandoImagens, setCarregandoImagens] = useState(false);
   const [enviandoImagens, setEnviandoImagens] = useState(false);
@@ -155,11 +263,117 @@ export const AdminDashboard = () => {
     }
   };
 
+  const carregarUsuarios = async () => {
+    try {
+      setCarregandoUsuarios(true);
+      setErroUsuarios('');
+      const lista = await api.listarUsuarios();
+      setUsuarios(lista);
+    } catch (erro) {
+      setErroUsuarios(erro.message || 'Erro ao carregar usuários.');
+    } finally {
+      setCarregandoUsuarios(false);
+    }
+  };
+
   useEffect(() => {
     carregarAnimais();
     carregarEventos();
     carregarCardsAjuda();
+
+    api
+      .obterPerfil()
+      .then((perfil) => {
+        if (perfil) {
+          setUsuarioAtual(perfil);
+          if (perfil.role === 'admin') {
+            carregarUsuarios();
+          }
+        }
+      })
+      .catch(() => {
+        // Mantém perfil salvo localmente se /auth/me falhar
+      });
   }, []);
+
+  const salvarNovoUsuario = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setErroNovoUsuario('');
+    if (formularioUsuario.password.length < 6) {
+      setErroNovoUsuario('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (formularioUsuario.password !== formularioUsuario.confirmPassword) {
+      setErroNovoUsuario('As senhas devem ser iguais.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await api.cadastrarUsuario({
+        name: formularioUsuario.name,
+        email: formularioUsuario.email,
+        password: formularioUsuario.password,
+      });
+      exibirNotificacao(`Voluntário "${formularioUsuario.name}" cadastrado com sucesso!`);
+      setModalNovoUsuarioAberto(false);
+      setFormularioUsuario({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+      });
+      carregarUsuarios();
+    } catch (erro) {
+      setErroNovoUsuario(erro.message || 'Erro ao cadastrar voluntário.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const salvarNovaSenha = async (e) => {
+    e.preventDefault();
+    if (!usuarioTrocaSenha || isSubmitting) return;
+    setErroTrocaSenha('');
+    if (novaSenhaUsuario.length < 6) {
+      setErroTrocaSenha('A nova senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (novaSenhaUsuario !== confirmarNovaSenha) {
+      setErroTrocaSenha('As senhas devem ser iguais.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await api.alterarSenhaUsuario(usuarioTrocaSenha.id, novaSenhaUsuario);
+      exibirNotificacao(`Senha de "${usuarioTrocaSenha.name}" atualizada com sucesso!`);
+      setUsuarioTrocaSenha(null);
+      setNovaSenhaUsuario('');
+      setConfirmarNovaSenha('');
+      setErroTrocaSenha('');
+    } catch (erro) {
+      setErroTrocaSenha(erro.message || 'Erro ao alterar senha.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const excluirUsuario = async (usuario) => {
+    if (
+      window.confirm(
+        `Tem certeza que deseja remover o acesso do voluntário "${usuario.name}" (${usuario.email})?`
+      )
+    ) {
+      try {
+        await api.excluirUsuario(usuario.id);
+        exibirNotificacao(`Acesso de "${usuario.name}" removido com sucesso.`);
+        carregarUsuarios();
+      } catch (erro) {
+        exibirNotificacao(erro.message || 'Erro ao remover usuário.', 'error');
+      }
+    }
+  };
 
   const exibirNotificacao = (mensagem, tipo = 'success') => {
     setNotificacao({ mensagem, tipo });
@@ -249,7 +463,14 @@ export const AdminDashboard = () => {
       dadosFormulario.append('status', formularioPet.status);
 
       if (blobAnimalCortado) {
-        dadosFormulario.append('photo', blobAnimalCortado, `${formularioPet.name.toLowerCase()}-cropped.jpg`);
+        const ext = blobAnimalCortado.type === 'image/webp' ? 'webp' : 'jpg';
+        const slugPet = (formularioPet.name || 'pet')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'pet';
+        dadosFormulario.append('photo', blobAnimalCortado, `${slugPet}-cropped.${ext}`);
       } else {
         dadosFormulario.append('photoUrl', formularioPet.photoUrl);
       }
@@ -336,7 +557,8 @@ export const AdminDashboard = () => {
       dadosFormulario.append('isVisible', String(formularioEvento.isVisible));
 
       if (blobEventoCortado) {
-        dadosFormulario.append('photo', blobEventoCortado, 'event-photo.jpg');
+        const ext = blobEventoCortado.type === 'image/webp' ? 'webp' : 'jpg';
+        dadosFormulario.append('photo', blobEventoCortado, `event-photo.${ext}`);
       } else {
         dadosFormulario.append('photoUrl', formularioEvento.photoUrl || '');
       }
@@ -380,6 +602,7 @@ export const AdminDashboard = () => {
   };
 
   const abrirModalCard = (card) => {
+    setErroCard('');
     if (card) {
       setIdCardEdicao(card.id);
       setFormularioCard({
@@ -405,15 +628,48 @@ export const AdminDashboard = () => {
   const salvarCard = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    setErroCard('');
+
+    const tituloLimpo = formularioCard.title.trim();
+    const descricaoLimpa = formularioCard.description.trim();
+    const textoLinkLimpo = formularioCard.linkLabel.trim();
+    const redirecionamentoBruto = formularioCard.linkUrl.trim();
+
+    if (!tituloLimpo) {
+      setErroCard('Preencha o título do card (campo obrigatório).');
+      return;
+    }
+    if (!descricaoLimpa) {
+      setErroCard('Preencha a descrição do card (campo obrigatório).');
+      return;
+    }
+
+    const resultadoLink = normalizarRedirecionamento(redirecionamentoBruto);
+    if (!resultadoLink.valido) {
+      setErroCard(resultadoLink.erro);
+      return;
+    }
+
+    if (resultadoLink.url && !textoLinkLimpo) {
+      setErroCard('Preencha o "Texto do link" para o botão de redirecionamento.');
+      return;
+    }
+
+    if (textoLinkLimpo && !resultadoLink.url && imagensPasso.length === 0) {
+      setErroCard(
+        'Informe o "Redirecionamento" (WhatsApp, site, Insta, e-mail...) ou deixe o "Texto do link" em branco.'
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const dados = {
-        title: formularioCard.title.trim(),
-        description: formularioCard.description.trim(),
+        title: tituloLimpo,
+        description: descricaoLimpa,
         icon: formularioCard.icon,
-        linkLabel: formularioCard.linkLabel.trim(),
-        linkUrl: formularioCard.linkUrl.trim(),
+        linkLabel: textoLinkLimpo,
+        linkUrl: resultadoLink.url,
         sortOrder: Number(formularioCard.sortOrder) || 0,
         isVisible: formularioCard.isVisible,
       };
@@ -427,7 +683,7 @@ export const AdminDashboard = () => {
       setModalCardAberto(false);
       carregarCardsAjuda();
     } catch (erro) {
-      exibirNotificacao(erro.message || 'Erro ao salvar card', 'error');
+      setErroCard(erro.message || 'Erro ao salvar card.');
     } finally {
       setIsSubmitting(false);
     }
@@ -476,8 +732,9 @@ export const AdminDashboard = () => {
     try {
       for (const arquivo of arquivos) {
         const blob = await reduzirImagem(arquivo);
+        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
         const dados = new FormData();
-        dados.append('photo', blob, 'passo.jpg');
+        dados.append('photo', blob, `passo.${ext}`);
         await api.cadastrarImagemCardAjuda(idCardEdicao, dados);
       }
       exibirNotificacao('Imagem(ns) adicionada(s) com sucesso!');
@@ -519,6 +776,27 @@ export const AdminDashboard = () => {
 
   const totalDisponiveis = animais.filter((a) => a.status === 'disponivel').length;
   const totalAdotados = animais.filter((a) => a.status === 'adotado').length;
+
+  const totalPaginasAnimais = Math.max(1, Math.ceil(animaisFiltrados.length / ITENS_POR_PAGINA_ANIMAIS));
+  const paginaAnimaisSegura = Math.min(paginaAnimais, totalPaginasAnimais);
+  const animaisPaginados = animaisFiltrados.slice(
+    (paginaAnimaisSegura - 1) * ITENS_POR_PAGINA_ANIMAIS,
+    paginaAnimaisSegura * ITENS_POR_PAGINA_ANIMAIS
+  );
+
+  const totalPaginasEventos = Math.max(1, Math.ceil(eventos.length / ITENS_POR_PAGINA_OUTROS));
+  const paginaEventosSegura = Math.min(paginaEventos, totalPaginasEventos);
+  const eventosPaginados = eventos.slice(
+    (paginaEventosSegura - 1) * ITENS_POR_PAGINA_OUTROS,
+    paginaEventosSegura * ITENS_POR_PAGINA_OUTROS
+  );
+
+  const totalPaginasCards = Math.max(1, Math.ceil(cardsAjuda.length / ITENS_POR_PAGINA_OUTROS));
+  const paginaCardsSegura = Math.min(paginaCards, totalPaginasCards);
+  const cardsPaginados = cardsAjuda.slice(
+    (paginaCardsSegura - 1) * ITENS_POR_PAGINA_OUTROS,
+    paginaCardsSegura * ITENS_POR_PAGINA_OUTROS
+  );
 
   return (
     <Container className="py-4">
@@ -605,7 +883,7 @@ export const AdminDashboard = () => {
       </Row>
 
       {/* Abas */}
-      <Nav variant="tabs" className="mb-4">
+      <Nav id="admin-abas-topo" variant="tabs" className="mb-4" style={{ scrollMarginTop: '20px' }}>
         <Nav.Item>
           <Nav.Link
             active={abaAtiva === 'animals'}
@@ -636,6 +914,18 @@ export const AdminDashboard = () => {
             Gerenciar Como Ajudar ({cardsAjuda.length})
           </Nav.Link>
         </Nav.Item>
+        {ehAdminGeral && (
+          <Nav.Item>
+            <Nav.Link
+              active={abaAtiva === 'users'}
+              onClick={() => setAbaAtiva('users')}
+              className="fw-bold small d-inline-flex align-items-center gap-2 text-apia-dark"
+            >
+              <Users size={16} />
+              Voluntários ({usuarios.length})
+            </Nav.Link>
+          </Nav.Item>
+        )}
       </Nav>
 
       {/* ABA 1: GERENCIAR ANIMAIS */}
@@ -646,19 +936,28 @@ export const AdminDashboard = () => {
               <ButtonGroup size="sm">
                 <Button
                   variant={filtroAnimais === 'todos' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('todos')}
+                  onClick={() => {
+                    setFiltroAnimais('todos');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Todos
                 </Button>
                 <Button
                   variant={filtroAnimais === 'disponivel' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('disponivel')}
+                  onClick={() => {
+                    setFiltroAnimais('disponivel');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Disponíveis
                 </Button>
                 <Button
                   variant={filtroAnimais === 'adotado' ? 'success' : 'outline-secondary'}
-                  onClick={() => setFiltroAnimais('adotado')}
+                  onClick={() => {
+                    setFiltroAnimais('adotado');
+                    setPaginaAnimais(1);
+                  }}
                 >
                   Finais Felizes
                 </Button>
@@ -669,7 +968,10 @@ export const AdminDashboard = () => {
                 type="text"
                 placeholder="Buscar por nome..."
                 value={buscaAnimais}
-                onChange={(e) => setBuscaAnimais(e.target.value)}
+                onChange={(e) => {
+                  setBuscaAnimais(e.target.value);
+                  setPaginaAnimais(1);
+                }}
                 style={{ width: '210px' }}
                 className="bg-white"
               />
@@ -700,19 +1002,22 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum animal cadastrado nesta visualização.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {animaisFiltrados.map((pet) => (
-                  <div
-                    key={pet.id}
-                    className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
-                  >
-                    <div className="d-flex align-items-center gap-3">
-                      <img
-                        src={pet.photoUrl}
-                        alt={pet.name}
-                        className="rounded-3 object-fit-cover border flex-shrink-0"
-                        style={{ width: '72px', height: '72px' }}
-                      />
+              <>
+                <div className="list-group list-group-flush">
+                  {animaisPaginados.map((pet) => (
+                    <div
+                      key={pet.id}
+                      className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                    >
+                      <div className="d-flex align-items-center gap-3">
+                        <img
+                          src={pet.photoUrl}
+                          alt={pet.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="rounded-3 object-fit-cover border flex-shrink-0"
+                          style={{ width: '72px', height: '72px' }}
+                        />
                       <div>
                         <div className="d-flex align-items-center gap-2 mb-1">
                           <h6 className="fw-bold text-apia-dark mb-0">{pet.name}</h6>
@@ -770,7 +1075,15 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaAnimaisSegura}
+                  totalItens={animaisFiltrados.length}
+                  itensPorPagina={ITENS_POR_PAGINA_ANIMAIS}
+                  aoMudarPagina={setPaginaAnimais}
+                  rotulo="animais"
+                />
+              </>
             )}
           </Card>
         </div>
@@ -808,18 +1121,18 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum evento registrado ainda.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {eventos.map((ev) => (
+              <>
+                <div className="list-group list-group-flush">
+                  {eventosPaginados.map((ev) => (
                   <div
                     key={ev.id}
-                    className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                    className={`list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 ${
+                      ev.isVisible ? '' : 'bg-light'
+                    }`}
                   >
-                    <div>
+                    <div style={{ opacity: ev.isVisible ? 1 : 0.7 }}>
                       <div className="d-flex align-items-center gap-2 mb-1">
                         <h6 className="fw-bold text-apia-dark mb-0">{ev.title}</h6>
-                        <Badge bg={ev.isVisible ? 'success' : 'secondary'}>
-                          {ev.isVisible ? 'Visível' : 'Oculto'}
-                        </Badge>
                       </div>
                       <p className="small text-muted mb-1 line-clamp-2" style={{ maxWidth: '580px' }}>
                         {ev.description}
@@ -833,10 +1146,10 @@ export const AdminDashboard = () => {
 
                     <div className="d-flex align-items-center gap-2">
                       <Button
-                        variant="outline-secondary"
+                        variant={ev.isVisible ? 'outline-secondary' : 'success'}
                         size="sm"
                         onClick={() => alternarVisibilidadeEvento(ev)}
-                        className="d-inline-flex align-items-center gap-1"
+                        className="d-inline-flex align-items-center gap-1 fw-semibold"
                       >
                         {ev.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
                         {ev.isVisible ? 'Ocultar' : 'Exibir'}
@@ -871,7 +1184,15 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaEventosSegura}
+                  totalItens={eventos.length}
+                  itensPorPagina={ITENS_POR_PAGINA_OUTROS}
+                  aoMudarPagina={setPaginaEventos}
+                  rotulo="eventos"
+                />
+              </>
             )}
           </Card>
         </div>
@@ -909,15 +1230,21 @@ export const AdminDashboard = () => {
                 <div className="small fw-semibold">Nenhum card cadastrado ainda.</div>
               </div>
             ) : (
-              <div className="list-group list-group-flush">
-                {cardsAjuda.map((card) => {
+              <>
+                <div className="list-group list-group-flush">
+                  {cardsPaginados.map((card) => {
                   const Icone = obterIcone(card.icon);
                   return (
                     <div
                       key={card.id}
-                      className="list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+                      className={`list-group-item p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 ${
+                        card.isVisible ? '' : 'bg-light'
+                      }`}
                     >
-                      <div className="d-flex align-items-start gap-3">
+                      <div
+                        className="d-flex align-items-start gap-3"
+                        style={{ opacity: card.isVisible ? 1 : 0.7 }}
+                      >
                         <div
                           className="rounded-3 bg-apia-light text-apia-dark d-flex align-items-center justify-content-center flex-shrink-0"
                           style={{ width: '42px', height: '42px' }}
@@ -925,12 +1252,16 @@ export const AdminDashboard = () => {
                           <Icone size={20} />
                         </div>
                         <div>
-                          <div className="d-flex align-items-center gap-2 mb-1">
+                          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <h6 className="fw-bold text-apia-dark mb-0">{card.title}</h6>
-                            <Badge bg={card.isVisible ? 'success' : 'secondary'}>
-                              {card.isVisible ? 'Visível' : 'Oculto'}
-                            </Badge>
-                            {card.stepsCount > 0 && <Badge bg="info">Passo a passo ({card.stepsCount})</Badge>}
+                            {card.stepsCount > 0 && (
+                              <span
+                                className="badge rounded-pill bg-light text-secondary border fw-normal"
+                                style={{ fontSize: '0.72rem' }}
+                              >
+                                Passo a passo ({card.stepsCount})
+                              </span>
+                            )}
                           </div>
                           <p className="small text-muted mb-1 line-clamp-2" style={{ maxWidth: '580px' }}>
                             {card.description}
@@ -941,10 +1272,10 @@ export const AdminDashboard = () => {
 
                       <div className="d-flex align-items-center gap-2">
                         <Button
-                          variant="outline-secondary"
+                          variant={card.isVisible ? 'outline-secondary' : 'success'}
                           size="sm"
                           onClick={() => alternarVisibilidadeCard(card)}
-                          className="d-inline-flex align-items-center gap-1"
+                          className="d-inline-flex align-items-center gap-1 fw-semibold"
                         >
                           {card.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
                           {card.isVisible ? 'Ocultar' : 'Exibir'}
@@ -955,6 +1286,127 @@ export const AdminDashboard = () => {
                         <Button variant="outline-danger" size="sm" onClick={() => excluirCard(card)} title="Excluir card">
                           <Trash2 size={15} />
                         </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                </div>
+                <PaginacaoAdmin
+                  paginaAtual={paginaCardsSegura}
+                  totalItens={cardsAjuda.length}
+                  itensPorPagina={ITENS_POR_PAGINA_OUTROS}
+                  aoMudarPagina={setPaginaCards}
+                  rotulo="cards"
+                />
+              </>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* ABA 4: GERENCIAR VOLUNTÁRIOS (RESTRITA AO ADMINISTRADOR GERAL) */}
+      {ehAdminGeral && abaAtiva === 'users' && (
+        <div>
+          <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
+            <p className="small text-muted mb-0">
+              Área restrita ao Administrador Geral. Cadastre voluntários para gerenciar animais,
+              eventos e formas de doação, ou altere senhas e remova acessos.
+            </p>
+            <Button
+              size="sm"
+              onClick={() => {
+                setFormularioUsuario({
+                  name: '',
+                  email: '',
+                  password: '',
+                  confirmPassword: '',
+                });
+                setErroNovoUsuario('');
+                setModalNovoUsuarioAberto(true);
+              }}
+              className="btn-apia-orange px-3 py-2 fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0"
+            >
+              <UserPlus size={16} />
+              Novo Voluntário
+            </Button>
+          </div>
+
+          <Card className="border-0 shadow-sm rounded-4 overflow-hidden">
+            {carregandoUsuarios ? (
+              <div className="p-5 text-center text-muted small">Carregando usuários...</div>
+            ) : erroUsuarios ? (
+              <div className="p-4 text-center">
+                <p className="small text-danger mb-2">{erroUsuarios}</p>
+                <Button size="sm" variant="outline-danger" onClick={carregarUsuarios}>
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : usuarios.length === 0 ? (
+              <div className="p-5 text-center text-muted small">
+                Nenhum usuário cadastrado além da administração.
+              </div>
+            ) : (
+              <div className="list-group list-group-flush">
+                {usuarios.map((u) => {
+                  const ehAdminItem = u.role === 'admin';
+                  const ehProprioUsuario = Number(u.id) === Number(usuarioAtual?.id);
+                  const podeTrocarSenha = !ehAdminItem || ehProprioUsuario;
+                  return (
+                    <div
+                      key={u.id}
+                      className="list-group-item p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3"
+                    >
+                      <div>
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                          <span className="fw-bold text-apia-dark">{u.name}</span>
+                          <Badge
+                            bg={ehAdminItem ? 'success' : 'secondary'}
+                            className="rounded-pill fw-semibold"
+                            style={{ fontSize: '0.7rem' }}
+                          >
+                            {ehAdminItem ? 'Administrador Geral' : 'Voluntário'}
+                          </Badge>
+                          {ehProprioUsuario && (
+                            <Badge
+                              bg="light"
+                              text="dark"
+                              className="rounded-pill border fw-semibold"
+                              style={{ fontSize: '0.68rem' }}
+                            >
+                              Você
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="small text-muted">{u.email}</div>
+                      </div>
+
+                      <div className="d-flex align-items-center gap-2">
+                        {podeTrocarSenha && (
+                          <Button
+                            size="sm"
+                            variant="outline-primary"
+                            onClick={() => {
+                              setUsuarioTrocaSenha(u);
+                              setNovaSenhaUsuario('');
+                              setConfirmarNovaSenha('');
+                              setErroTrocaSenha('');
+                            }}
+                            className="d-inline-flex align-items-center gap-1"
+                          >
+                            <KeyRound size={14} />
+                            Trocar Senha
+                          </Button>
+                        )}
+                        {!ehAdminItem && (
+                          <Button
+                            size="sm"
+                            variant="outline-danger"
+                            title="Remover acesso do voluntário"
+                            onClick={() => excluirUsuario(u)}
+                          >
+                            <Trash2 size={15} />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1322,8 +1774,14 @@ export const AdminDashboard = () => {
           </Modal.Title>
         </Modal.Header>
 
-        <Form onSubmit={salvarCard}>
+        <Form onSubmit={salvarCard} noValidate>
           <Modal.Body className="p-4">
+            {erroCard && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroCard}</span>
+              </Alert>
+            )}
             <Form.Group className="mb-3">
               <Form.Label className="small fw-bold">Título *</Form.Label>
               <Form.Control
@@ -1332,7 +1790,10 @@ export const AdminDashboard = () => {
                 maxLength={100}
                 placeholder="Ex: Nota Fiscal Gaúcha"
                 value={formularioCard.title}
-                onChange={(e) => setFormularioCard({ ...formularioCard, title: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, title: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
@@ -1344,7 +1805,10 @@ export const AdminDashboard = () => {
                 required
                 maxLength={1000}
                 value={formularioCard.description}
-                onChange={(e) => setFormularioCard({ ...formularioCard, description: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, description: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
@@ -1361,27 +1825,48 @@ export const AdminDashboard = () => {
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold">Texto do link</Form.Label>
+              <Form.Label className="small fw-bold">
+                Texto do link {formularioCard.linkUrl.trim() ? '*' : ''}
+              </Form.Label>
               <Form.Control
                 type="text"
                 maxLength={80}
-                required={formularioCard.linkUrl.trim() !== ''}
-                placeholder="Ex: Saiba como doar"
+                placeholder="Ex: Chamar no WhatsApp, Acessar site, Baixar PDF..."
                 value={formularioCard.linkLabel}
-                onChange={(e) => setFormularioCard({ ...formularioCard, linkLabel: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, linkLabel: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold">Endereço do link (URL)</Form.Label>
+              <Form.Label className="small fw-bold">
+                Redirecionamento (WhatsApp, sites, Insta, etc.)
+              </Form.Label>
               <Form.Control
                 type="text"
-                placeholder="https://... ou /eventos ou #secao"
+                placeholder="Ex: (54) 99654-6910, @ongapia.oficial, https://..., contato@apia.org.br"
                 value={formularioCard.linkUrl}
-                onChange={(e) => setFormularioCard({ ...formularioCard, linkUrl: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, linkUrl: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
-              <Form.Text className="text-muted">
-                Deixe em branco para um card sem link. Use /eventos para levar ao mural de notícias. Se o card tiver passo a passo em imagens, este link não é usado.
+              {formularioCard.linkUrl.trim() && (() => {
+                const previa = normalizarRedirecionamento(formularioCard.linkUrl);
+                return previa.valido ? (
+                  <div className="small text-success fw-medium mt-1">
+                    ✓ {previa.descricaoPreview}
+                  </div>
+                ) : (
+                  <div className="small text-danger fw-medium mt-1">
+                    {previa.erro}
+                  </div>
+                );
+              })()}
+              <Form.Text className="text-muted d-block mt-1">
+                Aceita número de WhatsApp com DDD, link de site ou arquivo para download (PDF, etc.), @ do Instagram, e-mail ou rota interna (/eventos). Deixe em branco se não quiser botão.
               </Form.Text>
             </Form.Group>
 
@@ -1503,6 +1988,193 @@ export const AdminDashboard = () => {
               className={`btn-apia-orange px-4 ${isSubmitting ? 'opacity-50' : ''}`}
             >
               {isSubmitting ? 'Salvando...' : 'Salvar Card'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* MODAL: CADASTRAR NOVO VOLUNTÁRIO */}
+      <Modal
+        show={modalNovoUsuarioAberto}
+        onHide={() => setModalNovoUsuarioAberto(false)}
+        centered
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <UserPlus size={18} color="#DE5A3A" />
+            Cadastrar Novo Voluntário
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={salvarNovoUsuario} autoComplete="off">
+          <Modal.Body className="p-4">
+            {erroNovoUsuario && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroNovoUsuario}</span>
+              </Alert>
+            )}
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Nome completo *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="text"
+                name="novo_usuario_nome"
+                autoComplete="off"
+                required
+                placeholder="Ex.: Maria Silva"
+                value={formularioUsuario.name}
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, name: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">E-mail de acesso *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="email"
+                name="novo_usuario_email"
+                autoComplete="off"
+                required
+                placeholder="voluntario@email.com"
+                value={formularioUsuario.email}
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, email: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Senha inicial *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                name="novo_usuario_senha"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                placeholder="Mínimo 6 caracteres"
+                value={formularioUsuario.password}
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, password: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Confirmar senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                name="novo_usuario_confirmar_senha"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                placeholder="Repita a senha"
+                value={formularioUsuario.confirmPassword}
+                onChange={(e) => {
+                  setFormularioUsuario({ ...formularioUsuario, confirmPassword: e.target.value });
+                  if (erroNovoUsuario) setErroNovoUsuario('');
+                }}
+              />
+            </Form.Group>
+            <p className="small text-muted mb-0">
+              Voluntários podem gerenciar apenas animais, eventos e formas de doação.
+            </p>
+          </Modal.Body>
+          <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => setModalNovoUsuarioAberto(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting}
+              className="btn-apia-orange px-4"
+            >
+              {isSubmitting ? 'Cadastrando...' : 'Cadastrar Voluntário'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* MODAL: TROCAR SENHA DE USUÁRIO */}
+      <Modal
+        show={!!usuarioTrocaSenha}
+        onHide={() => setUsuarioTrocaSenha(null)}
+        centered
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <KeyRound size={18} color="#DE5A3A" />
+            Alterar Senha — {usuarioTrocaSenha?.name}
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={salvarNovaSenha} autoComplete="off">
+          <Modal.Body className="p-4">
+            {erroTrocaSenha && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroTrocaSenha}</span>
+              </Alert>
+            )}
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Nova senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                name="alterar_nova_senha"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                placeholder="Mínimo 6 caracteres"
+                value={novaSenhaUsuario}
+                onChange={(e) => {
+                  setNovaSenhaUsuario(e.target.value);
+                  if (erroTrocaSenha) setErroTrocaSenha('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-0">
+              <Form.Label className="small fw-semibold">Confirmar nova senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                name="alterar_confirmar_nova_senha"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                placeholder="Repita a nova senha"
+                value={confirmarNovaSenha}
+                onChange={(e) => {
+                  setConfirmarNovaSenha(e.target.value);
+                  if (erroTrocaSenha) setErroTrocaSenha('');
+                }}
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => setUsuarioTrocaSenha(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting}
+              className="btn-apia-orange px-4"
+            >
+              {isSubmitting ? 'Salvando...' : 'Atualizar Senha'}
             </Button>
           </Modal.Footer>
         </Form>

@@ -1,4 +1,4 @@
-export async function reduzirImagem(arquivo, maxLado = 1280, qualidade = 0.85) {
+export async function reduzirImagem(arquivo, maxLado = 1280, qualidade = 0.82) {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = await new Promise((resolve, reject) => {
@@ -14,11 +14,24 @@ export async function reduzirImagem(arquivo, maxLado = 1280, qualidade = 0.85) {
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) =>
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('Falha ao processar a imagem.'))),
-        'image/jpeg',
+        (blobWebp) => {
+          if (blobWebp && blobWebp.type === 'image/webp') {
+            resolve(blobWebp);
+          } else {
+            canvas.toBlob(
+              (blobJpg) =>
+                blobJpg ? resolve(blobJpg) : reject(new Error('Falha ao processar a imagem.')),
+              'image/jpeg',
+              0.85
+            );
+          }
+        },
+        'image/webp',
         qualidade
       )
     );

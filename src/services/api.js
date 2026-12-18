@@ -1,4 +1,4 @@
-const API_BASE_URL = '/api';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 async function buscarLista(url, mensagemErro, headers) {
   let res;
@@ -370,6 +370,94 @@ export const api = {
 
   async fazerLogin(email, senha) {
     return this.login(email, senha);
+  },
+
+  async getMe() {
+    const res = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { ...obterCabecalhoAutenticacao() },
+    });
+    if (!res.ok) {
+      throw new Error('Sessão inválida ou expirada.');
+    }
+    const json = await res.json();
+    if (json?.data) {
+      localStorage.setItem('ong_apia_user', JSON.stringify(json.data));
+    }
+    return json.data;
+  },
+
+  async obterPerfil() {
+    return this.getMe();
+  },
+
+  // ==========================================
+  // MÉTODOS DE USUÁRIOS / VOLUNTÁRIOS (APENAS ADMIN GERAL)
+  // ==========================================
+  async getUsers() {
+    return buscarLista(
+      `${API_BASE_URL}/users`,
+      'Falha ao carregar usuários',
+      obterCabecalhoAutenticacao()
+    );
+  },
+
+  async listarUsuarios() {
+    return this.getUsers();
+  },
+
+  async createUser({ name, email, password }) {
+    const res = await fetch(`${API_BASE_URL}/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...obterCabecalhoAutenticacao(),
+      },
+      body: JSON.stringify({ name, email, password }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || json.mensagem || 'Erro ao cadastrar voluntário.');
+    }
+    return json.data;
+  },
+
+  async cadastrarUsuario(dados) {
+    return this.createUser(dados);
+  },
+
+  async updateUserPassword(id, password) {
+    const res = await fetch(`${API_BASE_URL}/users/${id}/password`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...obterCabecalhoAutenticacao(),
+      },
+      body: JSON.stringify({ password }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || json.mensagem || 'Erro ao alterar senha.');
+    }
+    return json.data;
+  },
+
+  async alterarSenhaUsuario(id, password) {
+    return this.updateUserPassword(id, password);
+  },
+
+  async deleteUser(id) {
+    const res = await fetch(`${API_BASE_URL}/users/${id}`, {
+      method: 'DELETE',
+      headers: { ...obterCabecalhoAutenticacao() },
+    });
+    if (!res.ok) {
+      const json = await res.json();
+      throw new Error(json.message || json.mensagem || 'Erro ao excluir usuário.');
+    }
+  },
+
+  async excluirUsuario(id) {
+    return this.deleteUser(id);
   },
 
   logout() {

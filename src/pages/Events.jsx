@@ -16,15 +16,19 @@ import {
   MessageCircle,
   ArrowRight,
   Share2,
+  ChevronDown,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import bannerEventosApia from '../assets/banner-eventos-apia.png';
 import { ShareEventModal } from '../components/ShareEventModal.jsx';
 
+const ITENS_POR_PAGINA = 12;
+
 export const Events = () => {
   const [eventos, setEventos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarregamento, setErroCarregamento] = useState('');
+  const [quantidadeVisivel, setQuantidadeVisivel] = useState(ITENS_POR_PAGINA);
   const [eventoSelecionado, setEventoSelecionado] = useState(null);
   const [eventoCompartilhar, setEventoCompartilhar] = useState(null);
   const [imagemAmpliada, setImagemAmpliada] = useState(null);
@@ -296,8 +300,9 @@ export const Events = () => {
             </div>
           ) : (
             /* VISÃO DE LISTA DE CARDS */
-            <div className="d-flex flex-column gap-3">
-              {eventos.map((evento) => (
+            <>
+              <div className="d-flex flex-column gap-3">
+                {eventos.slice(0, quantidadeVisivel).map((evento) => (
                 <div
                   key={evento.id}
                   onClick={() => {
@@ -398,7 +403,25 @@ export const Events = () => {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+
+              {eventos.length > quantidadeVisivel && (
+                <div className="text-center mt-4 pt-2">
+                  <p className="small text-muted mb-2">
+                    Mostrando {Math.min(quantidadeVisivel, eventos.length)} de {eventos.length}{' '}
+                    notícias
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => setQuantidadeVisivel((prev) => prev + ITENS_POR_PAGINA)}
+                    className="btn-apia-dark px-4 py-2 rounded-pill d-inline-flex align-items-center gap-2 fw-semibold shadow-sm"
+                  >
+                    Carregar mais notícias
+                    <ChevronDown size={16} />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </Container>
       </section>
