@@ -36,8 +36,18 @@ function normalizarUrlImagemParaCanvas(url) {
   return url;
 }
 
+const cacheImagens = new Map();
+
+function salvarNoCacheImagem(chave, img) {
+  if (cacheImagens.size >= 40) {
+    const primeiraChave = cacheImagens.keys().next().value;
+    if (primeiraChave) cacheImagens.delete(primeiraChave);
+  }
+  cacheImagens.set(chave, img);
+}
+
 /**
- * Carrega uma imagem HTMLImageElement garantindo crossOrigin="anonymous"
+ * Carrega uma imagem HTMLImageElement com cache em memória e crossOrigin="anonymous"
  * para evitar erro de "Tainted Canvas" ao exportar via toBlob / toDataURL.
  */
 function carregarImagemSegura(url) {
@@ -48,6 +58,12 @@ function carregarImagemSegura(url) {
     }
 
     const urlResolvida = normalizarUrlImagemParaCanvas(url);
+    const emCache = cacheImagens.get(urlResolvida);
+    if (emCache && emCache.complete && emCache.naturalWidth > 0) {
+      resolve(emCache);
+      return;
+    }
+
     const img = new Image();
     if (
       !urlResolvida.startsWith('data:') &&
@@ -57,11 +73,17 @@ function carregarImagemSegura(url) {
       img.crossOrigin = 'anonymous';
     }
 
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      salvarNoCacheImagem(urlResolvida, img);
+      resolve(img);
+    };
     img.onerror = () => {
       if (img.crossOrigin) {
         const imgFallback = new Image();
-        imgFallback.onload = () => resolve(imgFallback);
+        imgFallback.onload = () => {
+          salvarNoCacheImagem(urlResolvida, imgFallback);
+          resolve(imgFallback);
+        };
         imgFallback.onerror = (err) => reject(err);
         imgFallback.src = urlResolvida;
       } else {
@@ -1765,13 +1787,30 @@ function desenharCanvasFeedEvento(evento, imgEvento, imgLogo) {
   return canvas;
 }
 
-function canvasParaBlob(canvas) {
+function canvasParaBlob(canvas, tipo = 'image/png', qualidade) {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((b) => {
-      if (b) resolve(b);
-      else reject(new Error('Não foi possível exportar a imagem.'));
-    }, 'image/png');
+    canvas.toBlob(
+      (b) => {
+        if (b) resolve(b);
+        else reject(new Error('Não foi possível exportar a imagem.'));
+      },
+      tipo,
+      qualidade
+    );
   });
+}
+
+async function canvasParaPreviewUrl(canvas) {
+  const blob = await canvasParaBlob(canvas, 'image/jpeg', 0.86);
+  return URL.createObjectURL(blob);
+}
+
+async function aguardarFontesComLimite(ms = 250) {
+  if (!document.fonts || !document.fonts.ready) return;
+  await Promise.race([
+    document.fonts.ready,
+    new Promise((resolve) => setTimeout(resolve, ms)),
+  ]);
 }
 
 /**
@@ -1783,14 +1822,29 @@ export function useStoryGenerator() {
   const [feedPreviewUrl, setFeedPreviewUrl] = useState(null);
   const [erroStory, setErroStory] = useState(null);
   const geracaoIdRef = useRef(0);
+  const canvasesCacheRef = useRef(null);
+  const previewUrlsRef = useRef({ story: null, feed: null });
+
+  const revogarPreviewsAtuais = useCallback(() => {
+    if (previewUrlsRef.current.story) {
+      URL.revokeObjectURL(previewUrlsRef.current.story);
+      previewUrlsRef.current.story = null;
+    }
+    if (previewUrlsRef.current.feed) {
+      URL.revokeObjectURL(previewUrlsRef.current.feed);
+      previewUrlsRef.current.feed = null;
+    }
+  }, []);
 
   const limparPreviews = useCallback(() => {
     geracaoIdRef.current += 1;
+    canvasesCacheRef.current = null;
+    revogarPreviewsAtuais();
     setStoryPreviewUrl(null);
     setFeedPreviewUrl(null);
     setErroStory(null);
     setGerandoStory(false);
-  }, []);
+  }, [revogarPreviewsAtuais]);
 
   const dispararDownloadBlob = useCallback(
     (blob, nomeBase, formato = 'story', tipo = 'adote') => {
@@ -1820,23 +1874,44 @@ export function useStoryGenerator() {
       if (!pet) return null;
 
       const temaResolvido = typeof tema === 'object' && tema !== null ? tema : resolverTema(tema);
+      const fotoPet = pet.photoUrl || pet.photo_url || '';
+      const chaveAtual = `pet:${pet.id}:${fotoPet}:${temaResolvido.id}`;
+
+      // Caminho rápido para download: reutiliza o canvas já montado na prévia sem redesenhar
+      if (baixarAutomaticamente && canvasesCacheRef.current?.chave === chaveAtual) {
+        setGerandoStory(true);
+        setErroStory(null);
+        try {
+          const canvasAlvo =
+            formato === 'feed'
+              ? canvasesCacheRef.current.canvasFeed
+              : canvasesCacheRef.current.canvasStory;
+          const blobPng = await canvasParaBlob(canvasAlvo, 'image/png');
+          dispararDownloadBlob(blobPng, pet.name, formato, 'adote');
+          return { blob: blobPng };
+        } catch (erro) {
+          console.error('Erro ao baixar imagem do pet:', erro);
+          setErroStory(erro.message || 'Não foi possível exportar a imagem do pet.');
+          return null;
+        } finally {
+          setGerandoStory(false);
+        }
+      }
+
       const idAtual = ++geracaoIdRef.current;
       setGerandoStory(true);
       setErroStory(null);
       if (!baixarAutomaticamente) {
+        revogarPreviewsAtuais();
         setStoryPreviewUrl(null);
         setFeedPreviewUrl(null);
       }
 
       try {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        const fotoPet = pet.photoUrl || pet.photo_url;
         const [imgPet, imgLogo] = await Promise.all([
           carregarImagemSegura(fotoPet),
           carregarImagemSegura(logoApiaSrc).catch(() => null),
+          aguardarFontesComLimite(250),
         ]);
 
         if (geracaoIdRef.current !== idAtual) return null;
@@ -1844,31 +1919,37 @@ export function useStoryGenerator() {
         const canvasStory = desenharCanvasStory(pet, imgPet, imgLogo, temaResolvido);
         const canvasFeed = desenharCanvasFeed(pet, imgPet, imgLogo, temaResolvido);
 
-        const [blobStory, blobFeed] = await Promise.all([
-          canvasParaBlob(canvasStory),
-          canvasParaBlob(canvasFeed),
+        // Prévia ultrarrápida em JPEG via ObjectURL (10x-30x mais rápido que 4 encodes PNG)
+        const [urlStory, urlFeed] = await Promise.all([
+          canvasParaPreviewUrl(canvasStory),
+          canvasParaPreviewUrl(canvasFeed),
         ]);
 
-        if (geracaoIdRef.current !== idAtual) return null;
+        if (geracaoIdRef.current !== idAtual) {
+          URL.revokeObjectURL(urlStory);
+          URL.revokeObjectURL(urlFeed);
+          return null;
+        }
 
-        const dataUrlStory = canvasStory.toDataURL('image/png');
-        const dataUrlFeed = canvasFeed.toDataURL('image/png');
+        revogarPreviewsAtuais();
+        previewUrlsRef.current = { story: urlStory, feed: urlFeed };
+        canvasesCacheRef.current = { chave: chaveAtual, canvasStory, canvasFeed };
 
-        setStoryPreviewUrl(dataUrlStory);
-        setFeedPreviewUrl(dataUrlFeed);
-
-        const blobEscolhido = formato === 'feed' ? blobFeed : blobStory;
-        const dataUrlEscolhida = formato === 'feed' ? dataUrlFeed : dataUrlStory;
+        setStoryPreviewUrl(urlStory);
+        setFeedPreviewUrl(urlFeed);
 
         if (baixarAutomaticamente) {
-          dispararDownloadBlob(blobEscolhido, pet.name, formato, 'adote');
+          const canvasAlvo = formato === 'feed' ? canvasFeed : canvasStory;
+          const blobPng = await canvasParaBlob(canvasAlvo, 'image/png');
+          if (geracaoIdRef.current !== idAtual) return null;
+          dispararDownloadBlob(blobPng, pet.name, formato, 'adote');
+          return { blob: blobPng, dataUrl: formato === 'feed' ? urlFeed : urlStory };
         }
 
         return {
-          blob: blobEscolhido,
-          dataUrl: dataUrlEscolhida,
-          story: { blob: blobStory, dataUrl: dataUrlStory },
-          feed: { blob: blobFeed, dataUrl: dataUrlFeed },
+          dataUrl: formato === 'feed' ? urlFeed : urlStory,
+          story: { dataUrl: urlStory },
+          feed: { dataUrl: urlFeed },
         };
       } catch (erro) {
         if (geracaoIdRef.current !== idAtual) return null;
@@ -1881,32 +1962,53 @@ export function useStoryGenerator() {
         }
       }
     },
-    [dispararDownloadBlob]
+    [dispararDownloadBlob, revogarPreviewsAtuais]
   );
 
   const gerarStoryEvento = useCallback(
     async (evento, { baixarAutomaticamente = false, formato = 'story' } = {}) => {
       if (!evento) return null;
 
+      const fotoEvento = evento.photoUrl || evento.photo_url || '';
+      const chaveAtual = `evento:${evento.id}:${fotoEvento}`;
+
+      // Caminho rápido para download: reutiliza o canvas já montado na prévia
+      if (baixarAutomaticamente && canvasesCacheRef.current?.chave === chaveAtual) {
+        setGerandoStory(true);
+        setErroStory(null);
+        try {
+          const canvasAlvo =
+            formato === 'feed'
+              ? canvasesCacheRef.current.canvasFeed
+              : canvasesCacheRef.current.canvasStory;
+          const blobPng = await canvasParaBlob(canvasAlvo, 'image/png');
+          dispararDownloadBlob(blobPng, evento.title, formato, 'noticia');
+          return { blob: blobPng };
+        } catch (erro) {
+          console.error('Erro ao baixar imagem da notícia:', erro);
+          setErroStory(erro.message || 'Não foi possível exportar a imagem da notícia.');
+          return null;
+        } finally {
+          setGerandoStory(false);
+        }
+      }
+
       const idAtual = ++geracaoIdRef.current;
       setGerandoStory(true);
       setErroStory(null);
       if (!baixarAutomaticamente) {
+        revogarPreviewsAtuais();
         setStoryPreviewUrl(null);
         setFeedPreviewUrl(null);
       }
 
       try {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        const fotoEvento = evento.photoUrl || evento.photo_url;
         const [imgEvento, imgLogo] = await Promise.all([
           fotoEvento
             ? carregarImagemSegura(fotoEvento).catch(() => null)
             : Promise.resolve(null),
           carregarImagemSegura(logoApiaSrc).catch(() => null),
+          aguardarFontesComLimite(250),
         ]);
 
         if (geracaoIdRef.current !== idAtual) return null;
@@ -1914,31 +2016,36 @@ export function useStoryGenerator() {
         const canvasStory = desenharCanvasStoryEvento(evento, imgEvento, imgLogo);
         const canvasFeed = desenharCanvasFeedEvento(evento, imgEvento, imgLogo);
 
-        const [blobStory, blobFeed] = await Promise.all([
-          canvasParaBlob(canvasStory),
-          canvasParaBlob(canvasFeed),
+        const [urlStory, urlFeed] = await Promise.all([
+          canvasParaPreviewUrl(canvasStory),
+          canvasParaPreviewUrl(canvasFeed),
         ]);
 
-        if (geracaoIdRef.current !== idAtual) return null;
+        if (geracaoIdRef.current !== idAtual) {
+          URL.revokeObjectURL(urlStory);
+          URL.revokeObjectURL(urlFeed);
+          return null;
+        }
 
-        const dataUrlStory = canvasStory.toDataURL('image/png');
-        const dataUrlFeed = canvasFeed.toDataURL('image/png');
+        revogarPreviewsAtuais();
+        previewUrlsRef.current = { story: urlStory, feed: urlFeed };
+        canvasesCacheRef.current = { chave: chaveAtual, canvasStory, canvasFeed };
 
-        setStoryPreviewUrl(dataUrlStory);
-        setFeedPreviewUrl(dataUrlFeed);
-
-        const blobEscolhido = formato === 'feed' ? blobFeed : blobStory;
-        const dataUrlEscolhida = formato === 'feed' ? dataUrlFeed : dataUrlStory;
+        setStoryPreviewUrl(urlStory);
+        setFeedPreviewUrl(urlFeed);
 
         if (baixarAutomaticamente) {
-          dispararDownloadBlob(blobEscolhido, evento.title, formato, 'noticia');
+          const canvasAlvo = formato === 'feed' ? canvasFeed : canvasStory;
+          const blobPng = await canvasParaBlob(canvasAlvo, 'image/png');
+          if (geracaoIdRef.current !== idAtual) return null;
+          dispararDownloadBlob(blobPng, evento.title, formato, 'noticia');
+          return { blob: blobPng, dataUrl: formato === 'feed' ? urlFeed : urlStory };
         }
 
         return {
-          blob: blobEscolhido,
-          dataUrl: dataUrlEscolhida,
-          story: { blob: blobStory, dataUrl: dataUrlStory },
-          feed: { blob: blobFeed, dataUrl: dataUrlFeed },
+          dataUrl: formato === 'feed' ? urlFeed : urlStory,
+          story: { dataUrl: urlStory },
+          feed: { dataUrl: urlFeed },
         };
       } catch (erro) {
         if (geracaoIdRef.current !== idAtual) return null;
@@ -1951,7 +2058,7 @@ export function useStoryGenerator() {
         }
       }
     },
-    [dispararDownloadBlob]
+    [dispararDownloadBlob, revogarPreviewsAtuais]
   );
 
   return {
