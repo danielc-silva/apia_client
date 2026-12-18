@@ -116,11 +116,13 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
             }}
           >
             <option value="auto">
-              Automático (pela data de hoje — {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome})
+              {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome}
             </option>
-            <option value="padrao">
-              {TEMAS.padrao.icone} {TEMAS.padrao.nome}
-            </option>
+            {temaAutomaticoHoje.id !== 'padrao' && (
+              <option value="padrao">
+                {TEMAS.padrao.icone} {TEMAS.padrao.nome}
+              </option>
+            )}
           </Form.Select>
         </Form.Group>
 
