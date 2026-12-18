@@ -228,21 +228,25 @@ function desenharVaralPingentes(
   ctx.restore();
 }
 
-function desenharBolaNatal(ctx, bx, topoY, by, r, corClara, corEscura, corFaixa = '#FDE68A') {
+function desenharBolaNatal(ctx, bx, topoY, by, r, corClara, corEscura) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(253, 230, 138, 0.78)';
-  ctx.lineWidth = 2.2;
+  // Fio fino dourado elegante
+  ctx.strokeStyle = 'rgba(217, 169, 78, 0.55)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(bx, topoY);
   ctx.lineTo(bx, by - r - 6);
   ctx.stroke();
 
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 5;
+  // Sombra suave da esfera
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
 
-  const grad = ctx.createRadialGradient(bx - r * 0.32, by - r * 0.32, r * 0.12, bx, by, r);
+  // Acabamento acetinado minimalista
+  const grad = ctx.createRadialGradient(bx - r * 0.34, by - r * 0.34, r * 0.08, bx, by, r);
   grad.addColorStop(0, corClara);
+  grad.addColorStop(0.75, corEscura);
   grad.addColorStop(1, corEscura);
   ctx.fillStyle = grad;
   ctx.beginPath();
@@ -250,70 +254,27 @@ function desenharBolaNatal(ctx, bx, topoY, by, r, corClara, corEscura, corFaixa 
   ctx.fill();
   ctx.restore();
 
+  // Brilho especular suave e filete sutil
   ctx.save();
   ctx.beginPath();
   ctx.arc(bx, by, r, 0, Math.PI * 2);
   ctx.clip();
-
-  ctx.strokeStyle = corFaixa;
-  ctx.globalAlpha = 0.58;
-  ctx.lineWidth = Math.max(2, r * 0.12);
-  ctx.beginPath();
-  ctx.moveTo(bx - r, by + r * 0.08);
-  ctx.quadraticCurveTo(bx, by + r * 0.32, bx + r, by + r * 0.08);
-  ctx.stroke();
-
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = 0.34;
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.ellipse(bx - r * 0.32, by - r * 0.34, r * 0.24, r * 0.14, -0.55, 0, Math.PI * 2);
+  ctx.ellipse(bx - r * 0.32, by - r * 0.34, r * 0.2, r * 0.11, -0.55, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
+  // Suporte metálico minimalista dourado
   ctx.save();
-  retanguloArredondado(ctx, bx - r * 0.26, by - r - 6, r * 0.52, 9, 3);
-  const gradCap = ctx.createLinearGradient(bx - r * 0.26, by - r, bx + r * 0.26, by - r);
-  gradCap.addColorStop(0, '#D97706');
+  retanguloArredondado(ctx, bx - r * 0.22, by - r - 5, r * 0.44, 7, 2.5);
+  const gradCap = ctx.createLinearGradient(bx - r * 0.22, by - r, bx + r * 0.22, by - r);
+  gradCap.addColorStop(0, '#B45309');
   gradCap.addColorStop(0.5, '#FEF08A');
-  gradCap.addColorStop(1, '#B45309');
+  gradCap.addColorStop(1, '#92400E');
   ctx.fillStyle = gradCap;
   ctx.fill();
-  ctx.restore();
-}
-
-function desenharRamoPinheiro(ctx, x0, y0, x1, y1, lado = 1) {
-  ctx.save();
-  ctx.strokeStyle = '#14532D';
-  ctx.lineWidth = 4.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 18 * lado, x1, y1);
-  ctx.stroke();
-
-  const passos = 20;
-  for (let i = 1; i < passos; i++) {
-    const t = i / passos;
-    const cx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
-    const cy =
-      (1 - t) * (1 - t) * y0 +
-      2 * (1 - t) * t * ((y0 + y1) / 2 + 18 * lado) +
-      t * t * y1;
-    const angBase = Math.atan2(y1 - y0, x1 - x0);
-    [-0.65, 0.65].forEach((offset, idx) => {
-      const comp = 16 + (i % 3) * 4;
-      ctx.strokeStyle = idx === 0 ? '#15803D' : '#22C55E';
-      ctx.globalAlpha = 0.8;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(
-        cx + Math.cos(angBase + offset) * comp,
-        cy + Math.sin(angBase + offset) * comp
-      );
-      ctx.stroke();
-    });
-  }
   ctx.restore();
 }
 
@@ -694,46 +655,29 @@ export function desenharDecoracoesFundo(ctx, tema, largura, altura) {
     }
   } else if (tipo === 'natal') {
     if (ehStory) {
-      desenharRamoPinheiro(ctx, -10, 26, 290, 12, 1);
-      desenharRamoPinheiro(ctx, largura + 10, 26, largura - 290, 12, -1);
+      // Composição natalina editorial e limpa: apenas 4 bolas acetinadas simétricas
+      desenharBolaNatal(ctx, 82, 0, 118, 25, '#FEF08A', '#B45309');
+      desenharBolaNatal(ctx, 152, 0, 74, 16, '#DC2626', '#7F1D1D');
+      desenharBolaNatal(ctx, largura - 82, 0, 118, 25, '#FEF08A', '#B45309');
+      desenharBolaNatal(ctx, largura - 152, 0, 74, 16, '#DC2626', '#7F1D1D');
 
-      // Varal sutil de luzinhas douradas entre as guirlandas
-      desenharVaralLuzes(ctx, 210, 16, largura / 2, 70, largura - 210, 16, {
-        quantidade: 9,
-        cores: ['#FEF08A', '#FDE047', '#FB923C'],
-        raioLuz: 5.5,
-        raioGlow: 20,
-        alpha: 0.88,
-      });
-
-      desenharBolaNatal(ctx, 72, 0, 122, 28, '#FDE047', '#B45309', '#FFFFFF');
-      desenharBolaNatal(ctx, 148, 0, 86, 20, '#F87171', '#991B1B', '#FDE68A');
-      desenharBolaNatal(ctx, 214, 0, 56, 14, '#4ADE80', '#166534', '#FEF08A');
-      desenharBolaNatal(ctx, largura - 72, 0, 118, 28, '#FDE047', '#B45309', '#FFFFFF');
-      desenharBolaNatal(ctx, largura - 148, 0, 82, 20, '#4ADE80', '#166534', '#FDE68A');
-      desenharBolaNatal(ctx, largura - 214, 0, 54, 14, '#F87171', '#991B1B', '#FEF08A');
+      // Poucos flocos delicados e brilhos dourados espaçados com bastante respiro
+      [
+        [540, 62, 18],
+        [96, altura - 132, 22],
+        [largura - 96, altura - 132, 22],
+      ].forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, 'rgba(254, 243, 199, 0.34)'));
 
       [
-        [340, 82, 18],
-        [540, 72, 20],
-        [740, 82, 18],
-        [105, 255, 22],
-        [975, 255, 22],
-        [88, altura - 145, 26],
-        [992, altura - 155, 26],
-        [300, altura - 95, 16],
-        [780, altura - 95, 16],
-      ].forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, 'rgba(254, 243, 199, 0.46)'));
-      [
-        [540, altura - 86, 14],
-      ].forEach(([x, y, r]) => desenharEstrela4Pontas(ctx, x, y, r, 'rgba(253, 224, 71, 0.78)'));
+        [270, 76, 10],
+        [largura - 270, 76, 10],
+        [540, altura - 86, 12],
+      ].forEach(([x, y, r]) => desenharEstrela4Pontas(ctx, x, y, r, 'rgba(253, 224, 71, 0.65)'));
     } else {
       [
-        [20, 160, 12],
-        [largura - 20, 160, 12],
-        [20, 920, 12],
-        [largura - 20, 920, 12],
-      ].forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, 'rgba(254, 243, 199, 0.45)'));
+        [20, 220, 9],
+        [largura - 20, 220, 9],
+      ].forEach(([x, y, r]) => desenharEstrela4Pontas(ctx, x, y, r, 'rgba(253, 224, 71, 0.55)'));
     }
   } else if (tipo === 'ano_novo') {
     if (ehStory) {
@@ -1080,27 +1024,17 @@ export function desenharDecoracoesCardFeed(
       [dirCentroX + 18, fotoY + 455, 10, '#D97706'],
     ].forEach(([x, y, r, cor]) => desenharEstrela4Pontas(ctx, x, y, r, cor, 0.62));
   } else if (tipo === 'natal') {
-    // Ramo sutil de pinheiro no topo dos dois cantos + bolinhas 3D penduradas
-    desenharRamoPinheiro(ctx, cardX - 6, cardY + 12, fotoX - 6, cardY + 6, 1);
-    desenharRamoPinheiro(ctx, cardX + cardW + 6, cardY + 12, fotoX + fotoW + 6, cardY + 6, -1);
+    // Visual natalino clean e sofisticado nas laterais do Feed: dourado + vinho com respiro
+    desenharBolaNatal(ctx, cardX + 56, cardY, cardY + 116, 20, '#FEF08A', '#B45309');
+    desenharBolaNatal(ctx, cardX + 112, cardY, cardY + 74, 14, '#DC2626', '#7F1D1D');
+    desenharBolaNatal(ctx, cardX + cardW - 56, cardY, cardY + 116, 20, '#FEF08A', '#B45309');
+    desenharBolaNatal(ctx, cardX + cardW - 112, cardY, cardY + 74, 14, '#DC2626', '#7F1D1D');
 
-    desenharBolaNatal(ctx, cardX + 54, cardY, cardY + 124, 23, '#FDE047', '#B45309', '#FFFFFF');
-    desenharBolaNatal(ctx, cardX + 114, cardY, cardY + 84, 17, '#F87171', '#991B1B', '#FDE68A');
-    desenharBolaNatal(ctx, cardX + cardW - 54, cardY, cardY + 124, 23, '#FDE047', '#B45309', '#FFFFFF');
-    desenharBolaNatal(ctx, cardX + cardW - 114, cardY, cardY + 84, 17, '#4ADE80', '#166534', '#FDE68A');
-
-    [
-      [esqCentroX - 10, fotoY + 285, 25],
-      [esqCentroX + 14, fotoY + 415, 17],
-      [dirCentroX + 10, fotoY + 285, 25],
-      [dirCentroX - 14, fotoY + 415, 17],
-    ].forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, '#D97706', 0.42));
-    [
-      [esqCentroX + 20, fotoY + 215, 12],
-      [dirCentroX - 20, fotoY + 215, 12],
-      [esqCentroX - 18, fotoY + 485, 10],
-      [dirCentroX + 18, fotoY + 485, 10],
-    ].forEach(([x, y, r]) => desenharEstrela4Pontas(ctx, x, y, r, '#DC2626', 0.4));
+    // Um floco dourado sutil e uma estrelinha minimalista em cada lateral
+    desenharFlocoNeve(ctx, esqCentroX, fotoY + 320, 21, '#B45309', 0.26);
+    desenharFlocoNeve(ctx, dirCentroX, fotoY + 320, 21, '#B45309', 0.26);
+    desenharEstrela4Pontas(ctx, esqCentroX, fotoY + 455, 9, '#D97706', 0.38);
+    desenharEstrela4Pontas(ctx, dirCentroX, fotoY + 455, 9, '#D97706', 0.38);
   } else if (tipo === 'ano_novo') {
     desenharVaralLuzes(ctx, cardX - 4, cardY + 22, cardX + 92, cardY + 78, fotoX + 8, cardY - 4, {
       quantidade: 5,
@@ -1573,95 +1507,65 @@ export function desenharDetalheTemaNaFoto(
     ctx.fill();
     ctx.restore();
   } else if (tipo === 'natal') {
-    // 1) Gorro de Papai Noel no canto superior direito
+    // 1) Ramo de azevinho refinado (verde profundo + nervura dourada + frutinhas rubi) no canto superior direito
+    const escNatal = ehFeed ? 0.94 : 1.12;
     ctx.save();
-    ctx.translate(fotoX + fotoW - 34 * esc, fotoY + (ehFeed ? 26 : 22) * esc);
-    ctx.rotate(0.28);
-    ctx.scale(esc, esc);
-
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 6;
-
-    const gradGorro = ctx.createLinearGradient(-34, -30, 36, 16);
-    gradGorro.addColorStop(0, '#EF4444');
-    gradGorro.addColorStop(0.65, '#DC2626');
-    gradGorro.addColorStop(1, '#991B1B');
-    ctx.fillStyle = gradGorro;
-    ctx.beginPath();
-    ctx.moveTo(-42, 12);
-    ctx.bezierCurveTo(-24, -32, 24, -34, 46, -2);
-    ctx.quadraticCurveTo(38, 8, 30, 14);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-    const gradPom = ctx.createRadialGradient(45, -4, 2, 48, -2, 14);
-    gradPom.addColorStop(0, '#FFFFFF');
-    gradPom.addColorStop(1, '#E2E8F0');
-    ctx.fillStyle = gradPom;
-    ctx.beginPath();
-    ctx.arc(48, -2, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    const gradBarra = ctx.createLinearGradient(0, 4, 0, 24);
-    gradBarra.addColorStop(0, '#FFFFFF');
-    gradBarra.addColorStop(1, '#E2E8F0');
-    ctx.fillStyle = gradBarra;
-    retanguloArredondado(ctx, -46, 6, 84, 19, 9.5);
-    ctx.fill();
-    ctx.restore();
-
-    // 2) Ramo de azevinho no canto inferior esquerdo
-    ctx.save();
-    ctx.translate(fotoX + 44 * esc, fotoY + fotoH - 30 * esc);
-    ctx.scale(esc, esc);
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.translate(fotoX + fotoW - 36 * escNatal, fotoY + 32 * escNatal);
+    ctx.scale(escNatal, escNatal);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 4;
 
-    const desenharFolhaAzevinho = (rot) => {
+    const desenharFolhaElegante = (rot, comp = 34) => {
       ctx.save();
       ctx.rotate(rot);
-      const gradF = ctx.createLinearGradient(0, 0, 36, 0);
-      gradF.addColorStop(0, '#166534');
-      gradF.addColorStop(1, '#22C55E');
+      const gradF = ctx.createLinearGradient(0, 0, comp, 0);
+      gradF.addColorStop(0, '#14532D');
+      gradF.addColorStop(1, '#16A34A');
       ctx.fillStyle = gradF;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(10, -14, 21, -8);
-      ctx.quadraticCurveTo(27, -12, 38, 0);
-      ctx.quadraticCurveTo(27, 12, 21, 8);
-      ctx.quadraticCurveTo(10, 14, 0, 0);
+      ctx.quadraticCurveTo(comp * 0.35, -13, comp, 0);
+      ctx.quadraticCurveTo(comp * 0.35, 13, 0, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(3, 0);
-      ctx.lineTo(32, 0);
+      ctx.lineTo(comp * 0.85, 0);
       ctx.stroke();
       ctx.restore();
     };
-    desenharFolhaAzevinho(-0.65);
-    desenharFolhaAzevinho(0.25);
-    desenharFolhaAzevinho(2.35);
+    desenharFolhaElegante(2.8, 36);
+    desenharFolhaElegante(1.9, 32);
+    desenharFolhaElegante(2.35, 26);
 
     ctx.shadowColor = 'transparent';
     [
-      [-4, 2],
-      [7, 4],
-      [1, -6],
+      [-3, -2],
+      [7, 1],
+      [1, 7],
     ].forEach(([bx, by]) => {
-      ctx.fillStyle = '#DC2626';
+      ctx.fillStyle = '#B91C1C';
       ctx.beginPath();
-      ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, 5.6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.beginPath();
-      ctx.arc(bx - 2, by - 2, 2, 0, Math.PI * 2);
+      ctx.arc(bx - 1.8, by - 1.8, 1.6, 0, Math.PI * 2);
       ctx.fill();
     });
+    ctx.restore();
+
+    // 2) Brilho natalino discreto (estrela dourada minimalista) no canto inferior esquerdo
+    ctx.save();
+    ctx.translate(fotoX + 36 * escNatal, fotoY + fotoH - 34 * escNatal);
+    ctx.scale(escNatal, escNatal);
+    ctx.shadowColor = 'rgba(217, 119, 6, 0.45)';
+    ctx.shadowBlur = 10;
+    desenharEstrela4Pontas(ctx, 0, 0, 18, '#FEF08A', 0.96);
+    desenharEstrela4Pontas(ctx, 20, -14, 9, '#FFFFFF', 0.85);
     ctx.restore();
   } else if (tipo === 'ano_novo') {
     // 1) Estouro dourado de estrelas + fogos no canto superior direito
