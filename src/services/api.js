@@ -390,6 +390,26 @@ export const api = {
     return this.getMe();
   },
 
+  async changeOwnPassword(currentPassword, newPassword) {
+    const res = await fetch(`${API_BASE_URL}/auth/password`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...obterCabecalhoAutenticacao(),
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || json.mensagem || 'Erro ao alterar sua senha.');
+    }
+    return json.data;
+  },
+
+  async alterarPropriaSenha(senhaAtual, novaSenha) {
+    return this.changeOwnPassword(senhaAtual, novaSenha);
+  },
+
   // ==========================================
   // MÉTODOS DE USUÁRIOS / VOLUNTÁRIOS (APENAS ADMIN GERAL)
   // ==========================================

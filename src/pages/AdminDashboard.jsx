@@ -31,6 +31,8 @@ import {
   Users,
   KeyRound,
   UserPlus,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { obterIcone, OPCOES_ICONES, ROTULOS_ICONES } from '../utils/icones.js';
@@ -86,7 +88,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           variant="outline-secondary"
           disabled={paginaAtual <= 1}
           onClick={() => irParaPagina(paginaAtual - 1)}
-          className="px-2 py-1 bg-white"
+          className="px-2 py-1"
         >
           Anterior
         </Button>
@@ -101,7 +103,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
               size="sm"
               variant={item === paginaAtual ? 'success' : 'outline-secondary'}
               onClick={() => irParaPagina(item)}
-              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : 'bg-white'}`}
+              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : ''}`}
               style={{ minWidth: '32px' }}
             >
               {item}
@@ -113,7 +115,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           variant="outline-secondary"
           disabled={paginaAtual >= totalPaginas}
           onClick={() => irParaPagina(paginaAtual + 1)}
-          className="px-2 py-1 bg-white"
+          className="px-2 py-1"
         >
           Próxima
         </Button>
@@ -153,6 +155,14 @@ export const AdminDashboard = () => {
   const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('');
   const [erroTrocaSenha, setErroTrocaSenha] = useState('');
   const [erroNovoUsuario, setErroNovoUsuario] = useState('');
+  const [acessoRecemCriado, setAcessoRecemCriado] = useState(null);
+  const [acessoCopiado, setAcessoCopiado] = useState(false);
+
+  const [modalMinhaSenhaAberto, setModalMinhaSenhaAberto] = useState(false);
+  const [minhaSenhaAtual, setMinhaSenhaAtual] = useState('');
+  const [minhaNovaSenha, setMinhaNovaSenha] = useState('');
+  const [confirmarMinhaNovaSenha, setConfirmarMinhaNovaSenha] = useState('');
+  const [erroMinhaSenha, setErroMinhaSenha] = useState('');
 
   const [animais, setAnimais] = useState([]);
   const [filtroAnimais, setFiltroAnimais] = useState('todos');
@@ -310,13 +320,15 @@ export const AdminDashboard = () => {
     }
     setIsSubmitting(true);
     try {
-      await api.cadastrarUsuario({
-        name: formularioUsuario.name,
-        email: formularioUsuario.email,
+      const dadosCriados = {
+        name: formularioUsuario.name.trim(),
+        email: formularioUsuario.email.trim().toLowerCase(),
         password: formularioUsuario.password,
-      });
-      exibirNotificacao(`Voluntário "${formularioUsuario.name}" cadastrado com sucesso!`);
-      setModalNovoUsuarioAberto(false);
+      };
+      await api.cadastrarUsuario(dadosCriados);
+      exibirNotificacao(`Voluntário "${dadosCriados.name}" cadastrado com sucesso!`);
+      setAcessoRecemCriado(dadosCriados);
+      setAcessoCopiado(false);
       setFormularioUsuario({
         name: '',
         email: '',
@@ -326,6 +338,65 @@ export const AdminDashboard = () => {
       carregarUsuarios();
     } catch (erro) {
       setErroNovoUsuario(erro.message || 'Erro ao cadastrar voluntário.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const montarMensagemPrimeiroAcesso = (acesso) => {
+    if (!acesso) return '';
+    const linkLogin = `${window.location.origin}/login`;
+    return (
+      `Olá, ${acesso.name}! 🐾\n\n` +
+      `Sua conta de voluntário(a) no painel da ONG APIA foi criada com sucesso!\n\n` +
+      `Link de acesso: ${linkLogin}\n` +
+      `E-mail: ${acesso.email}\n` +
+      `Senha inicial: ${acesso.password}\n\n` +
+      `Recomendação de segurança: troque sua senha clicando em "Minha Senha" no painel logo após o primeiro acesso.`
+    );
+  };
+
+  const copiarMensagemPrimeiroAcesso = () => {
+    if (!acessoRecemCriado) return;
+    navigator.clipboard.writeText(montarMensagemPrimeiroAcesso(acessoRecemCriado));
+    setAcessoCopiado(true);
+    setTimeout(() => setAcessoCopiado(false), 2500);
+  };
+
+  const fecharModalNovoUsuario = () => {
+    setModalNovoUsuarioAberto(false);
+    setAcessoRecemCriado(null);
+    setAcessoCopiado(false);
+    setErroNovoUsuario('');
+  };
+
+  const salvarMinhaPropriaSenha = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setErroMinhaSenha('');
+    if (!minhaSenhaAtual) {
+      setErroMinhaSenha('Informe sua senha atual.');
+      return;
+    }
+    if (minhaNovaSenha.length < 6) {
+      setErroMinhaSenha('A nova senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (minhaNovaSenha !== confirmarMinhaNovaSenha) {
+      setErroMinhaSenha('As senhas devem ser iguais.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await api.alterarPropriaSenha(minhaSenhaAtual, minhaNovaSenha);
+      exibirNotificacao('Sua senha foi atualizada com sucesso!');
+      setModalMinhaSenhaAberto(false);
+      setMinhaSenhaAtual('');
+      setMinhaNovaSenha('');
+      setConfirmarMinhaNovaSenha('');
+    } catch (erro) {
+      setErroMinhaSenha(erro.message || 'Erro ao alterar sua senha.');
     } finally {
       setIsSubmitting(false);
     }
@@ -820,18 +891,36 @@ export const AdminDashboard = () => {
             </div>
           </div>
 
-          <Button
-            variant="outline-danger"
-            size="sm"
-            onClick={() => {
-              api.logout();
-              navigate('/');
-            }}
-            className="d-inline-flex align-items-center gap-1 px-3 py-2 fw-semibold align-self-start align-self-sm-center"
-          >
-            <LogOut size={16} />
-            Sair
-          </Button>
+          <div className="d-flex flex-wrap align-items-center gap-2 align-self-start align-self-sm-center">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              onClick={() => {
+                setMinhaSenhaAtual('');
+                setMinhaNovaSenha('');
+                setConfirmarMinhaNovaSenha('');
+                setErroMinhaSenha('');
+                setModalMinhaSenhaAberto(true);
+              }}
+              className="d-inline-flex align-items-center gap-1 px-3 py-2 fw-semibold"
+            >
+              <KeyRound size={15} />
+              Minha Senha
+            </Button>
+
+            <Button
+              variant="outline-danger"
+              size="sm"
+              onClick={() => {
+                api.logout();
+                navigate('/');
+              }}
+              className="d-inline-flex align-items-center gap-1 px-3 py-2 fw-semibold"
+            >
+              <LogOut size={16} />
+              Sair
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -1463,10 +1552,10 @@ export const AdminDashboard = () => {
                   />
                   <Button
                     type="button"
-                    variant="outline-dark"
+                    variant="light"
                     size="sm"
                     onClick={() => refInputArquivoAnimal.current?.click()}
-                    className="d-inline-flex align-items-center gap-2 fw-semibold mb-1 bg-white"
+                    className="btn-apia-surface d-inline-flex align-items-center gap-2 fw-semibold mb-1"
                   >
                     <Camera size={16} color="#DE5A3A" />
                     {formularioPet.photoUrl ? 'Alterar / Ajustar no Quadrado' : 'Escolher Foto do Aparelho'}
@@ -1697,10 +1786,10 @@ export const AdminDashboard = () => {
                   />
                   <Button
                     type="button"
-                    variant="outline-dark"
+                    variant="light"
                     size="sm"
                     onClick={() => refInputArquivoEvento.current?.click()}
-                    className="d-inline-flex align-items-center gap-2 fw-semibold bg-white mb-1"
+                    className="btn-apia-surface d-inline-flex align-items-center gap-2 fw-semibold mb-1"
                   >
                     <Camera size={15} color="#DE5A3A" />
                     {formularioEvento.photoUrl ? 'Substituir / Ajustar Foto' : 'Escolher Foto do Aparelho'}
@@ -1993,102 +2082,264 @@ export const AdminDashboard = () => {
         </Form>
       </Modal>
 
-      {/* MODAL: CADASTRAR NOVO VOLUNTÁRIO */}
+      {/* MODAL: CADASTRAR NOVO VOLUNTÁRIO + CARTÃO DE PRIMEIRO ACESSO */}
       <Modal
         show={modalNovoUsuarioAberto}
-        onHide={() => setModalNovoUsuarioAberto(false)}
+        onHide={fecharModalNovoUsuario}
         centered
       >
         <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
           <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
-            <UserPlus size={18} color="#DE5A3A" />
-            Cadastrar Novo Voluntário
+            {acessoRecemCriado ? (
+              <>
+                <CheckCircle size={18} color="#4ADE80" />
+                Conta Criada com Sucesso!
+              </>
+            ) : (
+              <>
+                <UserPlus size={18} color="#DE5A3A" />
+                Cadastrar Novo Voluntário
+              </>
+            )}
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={salvarNovoUsuario} autoComplete="off">
+
+        {acessoRecemCriado ? (
+          <>
+            <Modal.Body className="p-4">
+              <Alert variant="success" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <CheckCircle size={16} className="flex-shrink-0" />
+                <span>
+                  A conta de <strong>{acessoRecemCriado.name}</strong> foi criada! Copie a mensagem
+                  abaixo e envie ao voluntário para o primeiro acesso.
+                </span>
+              </Alert>
+
+              <div className="p-3 rounded-3 bg-light border mb-3">
+                <div
+                  className="small fw-bold text-uppercase text-muted mb-2"
+                  style={{ fontSize: '0.7rem', letterSpacing: '0.04em' }}
+                >
+                  Mensagem de primeiro acesso
+                </div>
+                <pre
+                  className="mb-0 small text-dark"
+                  style={{
+                    whiteSpace: 'pre-wrap',
+                    fontFamily: 'inherit',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {montarMensagemPrimeiroAcesso(acessoRecemCriado)}
+                </pre>
+              </div>
+
+              <Button
+                type="button"
+                onClick={copiarMensagemPrimeiroAcesso}
+                className="btn-apia-orange w-100 py-2 rounded-3 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm"
+              >
+                {acessoCopiado ? (
+                  <>
+                    <Check size={16} />
+                    Mensagem Copiada!
+                  </>
+                ) : (
+                  <>
+                    <Copy size={16} />
+                    Copiar Mensagem de Acesso
+                  </>
+                )}
+              </Button>
+
+              <p className="small text-muted text-center mt-2 mb-0" style={{ fontSize: '0.75rem' }}>
+                Por segurança, esta senha inicial só é exibida neste momento.
+              </p>
+            </Modal.Body>
+            <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+              <Button variant="outline-secondary" size="sm" onClick={fecharModalNovoUsuario}>
+                Concluir
+              </Button>
+            </Modal.Footer>
+          </>
+        ) : (
+          <Form onSubmit={salvarNovoUsuario} autoComplete="off">
+            <Modal.Body className="p-4">
+              {erroNovoUsuario && (
+                <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                  <AlertCircle size={15} className="flex-shrink-0" />
+                  <span>{erroNovoUsuario}</span>
+                </Alert>
+              )}
+              <Form.Group className="mb-3">
+                <Form.Label className="small fw-semibold">Nome completo *</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="text"
+                  name="novo_usuario_nome"
+                  autoComplete="off"
+                  required
+                  placeholder="Ex.: Maria Silva"
+                  value={formularioUsuario.name}
+                  onChange={(e) => {
+                    setFormularioUsuario({ ...formularioUsuario, name: e.target.value });
+                    if (erroNovoUsuario) setErroNovoUsuario('');
+                  }}
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label className="small fw-semibold">E-mail de acesso *</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="email"
+                  name="novo_usuario_email"
+                  autoComplete="off"
+                  required
+                  placeholder="voluntario@email.com"
+                  value={formularioUsuario.email}
+                  onChange={(e) => {
+                    setFormularioUsuario({ ...formularioUsuario, email: e.target.value });
+                    if (erroNovoUsuario) setErroNovoUsuario('');
+                  }}
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label className="small fw-semibold">Senha inicial *</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="password"
+                  name="novo_usuario_senha"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  placeholder="Mínimo 6 caracteres"
+                  value={formularioUsuario.password}
+                  onChange={(e) => {
+                    setFormularioUsuario({ ...formularioUsuario, password: e.target.value });
+                    if (erroNovoUsuario) setErroNovoUsuario('');
+                  }}
+                />
+              </Form.Group>
+              <Form.Group className="mb-2">
+                <Form.Label className="small fw-semibold">Confirmar senha *</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="password"
+                  name="novo_usuario_confirmar_senha"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  placeholder="Repita a senha"
+                  value={formularioUsuario.confirmPassword}
+                  onChange={(e) => {
+                    setFormularioUsuario({ ...formularioUsuario, confirmPassword: e.target.value });
+                    if (erroNovoUsuario) setErroNovoUsuario('');
+                  }}
+                />
+              </Form.Group>
+              <p className="small text-muted mb-0">
+                Voluntários podem gerenciar apenas animais, eventos e formas de doação.
+              </p>
+            </Modal.Body>
+            <Modal.Footer className="border-0 pt-0 px-4 pb-3">
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={fecharModalNovoUsuario}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSubmitting}
+                className="btn-apia-orange px-4"
+              >
+                {isSubmitting ? 'Cadastrando...' : 'Cadastrar Voluntário'}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        )}
+      </Modal>
+
+      {/* MODAL: ALTERAR MINHA PRÓPRIA SENHA (TODOS OS USUÁRIOS AUTENTICADOS) */}
+      <Modal
+        show={modalMinhaSenhaAberto}
+        onHide={() => setModalMinhaSenhaAberto(false)}
+        centered
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-apia-dark text-white border-0">
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <KeyRound size={18} color="#DE5A3A" />
+            Alterar Minha Senha
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={salvarMinhaPropriaSenha} autoComplete="off">
           <Modal.Body className="p-4">
-            {erroNovoUsuario && (
+            {erroMinhaSenha && (
               <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
                 <AlertCircle size={15} className="flex-shrink-0" />
-                <span>{erroNovoUsuario}</span>
+                <span>{erroMinhaSenha}</span>
               </Alert>
             )}
             <Form.Group className="mb-3">
-              <Form.Label className="small fw-semibold">Nome completo *</Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                name="novo_usuario_nome"
-                autoComplete="off"
-                required
-                placeholder="Ex.: Maria Silva"
-                value={formularioUsuario.name}
-                onChange={(e) => {
-                  setFormularioUsuario({ ...formularioUsuario, name: e.target.value });
-                  if (erroNovoUsuario) setErroNovoUsuario('');
-                }}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-semibold">E-mail de acesso *</Form.Label>
-              <Form.Control
-                size="sm"
-                type="email"
-                name="novo_usuario_email"
-                autoComplete="off"
-                required
-                placeholder="voluntario@email.com"
-                value={formularioUsuario.email}
-                onChange={(e) => {
-                  setFormularioUsuario({ ...formularioUsuario, email: e.target.value });
-                  if (erroNovoUsuario) setErroNovoUsuario('');
-                }}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-semibold">Senha inicial *</Form.Label>
+              <Form.Label className="small fw-semibold">Senha atual *</Form.Label>
               <Form.Control
                 size="sm"
                 type="password"
-                name="novo_usuario_senha"
+                name="minha_senha_atual"
+                autoComplete="current-password"
+                required
+                placeholder="Digite sua senha atual"
+                value={minhaSenhaAtual}
+                onChange={(e) => {
+                  setMinhaSenhaAtual(e.target.value);
+                  if (erroMinhaSenha) setErroMinhaSenha('');
+                }}
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Nova senha *</Form.Label>
+              <Form.Control
+                size="sm"
+                type="password"
+                name="minha_nova_senha"
                 autoComplete="new-password"
                 required
                 minLength={6}
                 placeholder="Mínimo 6 caracteres"
-                value={formularioUsuario.password}
+                value={minhaNovaSenha}
                 onChange={(e) => {
-                  setFormularioUsuario({ ...formularioUsuario, password: e.target.value });
-                  if (erroNovoUsuario) setErroNovoUsuario('');
+                  setMinhaNovaSenha(e.target.value);
+                  if (erroMinhaSenha) setErroMinhaSenha('');
                 }}
               />
             </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label className="small fw-semibold">Confirmar senha *</Form.Label>
+            <Form.Group className="mb-0">
+              <Form.Label className="small fw-semibold">Confirmar nova senha *</Form.Label>
               <Form.Control
                 size="sm"
                 type="password"
-                name="novo_usuario_confirmar_senha"
+                name="minha_confirmar_nova_senha"
                 autoComplete="new-password"
                 required
                 minLength={6}
-                placeholder="Repita a senha"
-                value={formularioUsuario.confirmPassword}
+                placeholder="Repita a nova senha"
+                value={confirmarMinhaNovaSenha}
                 onChange={(e) => {
-                  setFormularioUsuario({ ...formularioUsuario, confirmPassword: e.target.value });
-                  if (erroNovoUsuario) setErroNovoUsuario('');
+                  setConfirmarMinhaNovaSenha(e.target.value);
+                  if (erroMinhaSenha) setErroMinhaSenha('');
                 }}
               />
             </Form.Group>
-            <p className="small text-muted mb-0">
-              Voluntários podem gerenciar apenas animais, eventos e formas de doação.
-            </p>
           </Modal.Body>
           <Modal.Footer className="border-0 pt-0 px-4 pb-3">
             <Button
               variant="outline-secondary"
               size="sm"
               disabled={isSubmitting}
-              onClick={() => setModalNovoUsuarioAberto(false)}
+              onClick={() => setModalMinhaSenhaAberto(false)}
             >
               Cancelar
             </Button>
@@ -2098,7 +2349,7 @@ export const AdminDashboard = () => {
               disabled={isSubmitting}
               className="btn-apia-orange px-4"
             >
-              {isSubmitting ? 'Cadastrando...' : 'Cadastrar Voluntário'}
+              {isSubmitting ? 'Salvando...' : 'Atualizar Minha Senha'}
             </Button>
           </Modal.Footer>
         </Form>
