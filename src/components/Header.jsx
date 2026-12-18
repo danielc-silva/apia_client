@@ -40,27 +40,31 @@ export const Header = () => {
       onToggle={(valor) => setExpandido(valor)}
       className="bg-white border-bottom sticky-top py-2 navbar-apia shadow-sm"
     >
-      <Container>
-        <Navbar.Brand as={Link} to="/" className="d-flex align-items-center gap-2 py-0 text-decoration-none">
+      <Container className="flex-wrap">
+        <Navbar.Brand
+          as={Link}
+          to="/"
+          className="d-flex align-items-center gap-2 py-0 me-2 text-decoration-none apia-navbar-brand"
+        >
           <img
             src={logoApia}
             alt="Logo APIA"
-            style={{ height: '62px', width: 'auto', objectFit: 'contain' }}
+            className="apia-navbar-logo flex-shrink-0"
           />
-          <div className="d-flex flex-column justify-content-center">
-            <span className="apia-logo-title" style={{ fontSize: '1.35rem' }}>
+          <div className="d-flex flex-column justify-content-center" style={{ minWidth: 0 }}>
+            <span className="apia-logo-title">
               APIA
             </span>
-            <span className="apia-logo-subtitle" style={{ fontSize: '0.68rem' }}>
+            <span className="apia-logo-subtitle">
               Associação de Protetores Incondicionais dos Animais
             </span>
-            <span className="apia-logo-location" style={{ fontSize: '0.62rem' }}>
+            <span className="apia-logo-location">
               Lagoa Vermelha - RS
             </span>
           </div>
         </Navbar.Brand>
 
-        <Navbar.Toggle aria-controls="menu-navegacao-apia" />
+        <Navbar.Toggle aria-controls="menu-navegacao-apia" className="flex-shrink-0" />
 
         <Navbar.Collapse id="menu-navegacao-apia">
           <Nav className="mx-auto my-2 my-lg-0 gap-1">

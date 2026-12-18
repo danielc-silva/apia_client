@@ -147,9 +147,21 @@ body {
 }
 
 /* Tipografia limpa ao lado da Logo APIA */
+.apia-navbar-brand {
+  min-width: 0;
+  white-space: normal !important;
+}
+
+.apia-navbar-logo {
+  height: 62px;
+  width: auto;
+  object-fit: contain;
+}
+
 .apia-logo-title {
   font-family: 'Montserrat', sans-serif;
   font-weight: 800;
+  font-size: 1.35rem;
   text-transform: uppercase;
   color: #E32626;
   line-height: 1;
@@ -159,6 +171,7 @@ body {
 .apia-logo-subtitle {
   font-family: 'Roboto', 'Inter', sans-serif;
   font-weight: 600;
+  font-size: 0.68rem;
   color: #124E2E;
   line-height: 1.15;
 }
@@ -166,9 +179,34 @@ body {
 .apia-logo-location {
   font-family: 'Montserrat', sans-serif;
   font-weight: 600;
+  font-size: 0.62rem;
   color: #EF4444;
   letter-spacing: 0.04em;
   line-height: 1.15;
+}
+
+@media (max-width: 991.98px) {
+  .apia-navbar-brand {
+    max-width: calc(100% - 68px);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .apia-navbar-logo {
+    height: 46px;
+  }
+
+  .apia-logo-title {
+    font-size: 1.15rem;
+  }
+
+  .apia-logo-subtitle {
+    font-size: 0.6rem;
+  }
+
+  .apia-logo-location {
+    font-size: 0.56rem;
+  }
 }
 
 /* Cards de Notícias e Eventos clicáveis com borda lateral curva na cor da APIA */
