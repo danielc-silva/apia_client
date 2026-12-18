@@ -4,7 +4,7 @@ import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import Alert from 'react-bootstrap/Alert';
-import { Copy, Check, Share2, Download, Instagram, CheckCircle2 } from 'lucide-react';
+import { Copy, Check, Share2, Download, CheckCircle2 } from 'lucide-react';
 import { useStoryGenerator } from '../hooks/useStoryGenerator.js';
 import { TEMAS, obterTemaPorData } from '../utils/temasSazonais.js';
 
@@ -30,6 +30,7 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
       setTemaSelecionado('auto');
       setFormatoBaixado(null);
     } else if (!isOpen) {
+      setTemaSelecionado('auto');
       limparPreviews();
     }
   }, [isOpen, pet, limparPreviews]);
@@ -101,30 +102,30 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
           </Alert>
         )}
 
-        {/* Seletor de Tema Sazonal */}
-        <Form.Group className="mb-3">
-          <Form.Label className="small fw-semibold text-muted mb-1">
-            Tema da arte:
-          </Form.Label>
-          <Form.Select
-            size="sm"
-            aria-label="Selecionar tema da arte"
-            value={temaSelecionado}
-            onChange={(e) => {
-              setTemaSelecionado(e.target.value);
-              setFormatoBaixado(null);
-            }}
-          >
-            <option value="auto">
-              {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome}
-            </option>
-            {temaAutomaticoHoje.id !== 'padrao' && (
+        {/* Seletor de Tema Sazonal (exibido apenas quando há tema comemorativo ativo na data) */}
+        {temaAutomaticoHoje.id !== 'padrao' && (
+          <Form.Group className="mb-3">
+            <Form.Label className="small fw-semibold text-muted mb-1">
+              Tema da arte:
+            </Form.Label>
+            <Form.Select
+              size="sm"
+              aria-label="Selecionar tema da arte"
+              value={temaSelecionado}
+              onChange={(e) => {
+                setTemaSelecionado(e.target.value);
+                setFormatoBaixado(null);
+              }}
+            >
+              <option value="auto">
+                {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome}
+              </option>
               <option value="padrao">
                 {TEMAS.padrao.icone} {TEMAS.padrao.nome}
               </option>
-            )}
-          </Form.Select>
-        </Form.Group>
+            </Form.Select>
+          </Form.Group>
+        )}
 
         {/* Alternador de visualização entre Story (9:16) e Feed (1:1) */}
         <div className="d-flex justify-content-center gap-2 mb-2">
