@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import logoApiaSrc from '../assets/logo-apia.png';
+import { resolverTema, TEMAS } from '../utils/temasSazonais.js';
 
 const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
@@ -215,13 +216,479 @@ function obterAtributosPet(pet) {
 }
 
 /**
+ * Desenha uma estrelinha de 4 pontas (brilho).
+ */
+function desenharEstrela4Pontas(ctx, cx, cy, r, cor) {
+  ctx.save();
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+  ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+  ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+  ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Desenha uma patinha estilizada.
+ */
+function desenharPatinha(ctx, cx, cy, escala, cor, angulo = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angulo);
+  ctx.scale(escala, escala);
+  ctx.fillStyle = cor;
+  // Almofada central
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 12, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // 4 dedinhos
+  const dedos = [
+    [-12, -8, -0.35],
+    [-4, -14, -0.12],
+    [5, -14, 0.12],
+    [13, -8, 0.35],
+  ];
+  dedos.forEach(([dx, dy, rot]) => {
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, 4.5, 6, rot, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+/**
+ * Desenha um floco de neve geométrico delicado.
+ */
+function desenharFlocoNeve(ctx, cx, cy, r, cor) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = Math.max(1.5, r * 0.12);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(-r * 0.24, -r * 0.8);
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(r * 0.24, -r * 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Desenha decorações sutis no fundo de acordo com o tema sazonal.
+ */
+function desenharDecoracoesFundo(ctx, tema, largura, altura) {
+  const tipo = tema.decoracao || 'padrao';
+  const ehStory = altura > largura;
+
+  if (tipo === 'ano_novo') {
+    // Fogos de artifício sutis + estrelas douradas
+    const fogos = [
+      [largura * 0.12, altura * 0.08, 65],
+      [largura * 0.88, altura * 0.1, 80],
+      [largura * 0.9, altura * 0.88, 60],
+      [largura * 0.1, altura * 0.9, 55],
+    ];
+    fogos.forEach(([fx, fy, r]) => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.32)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 12; i++) {
+        const ang = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(fx + Math.cos(ang) * (r * 0.3), fy + Math.sin(ang) * (r * 0.3));
+        ctx.lineTo(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    const estrelas = [
+      [110, 200, 16], [960, 260, 14], [70, altura - 180, 18], [990, altura - 220, 15],
+      [540, 70, 12], [240, 95, 10], [840, 90, 11],
+    ];
+    estrelas.forEach(([x, y, r]) => desenharEstrela4Pontas(ctx, x, y, r, 'rgba(254, 243, 199, 0.65)'));
+  } else if (tipo === 'natal') {
+    const flocos = [
+      [95, 110, 24], [980, 140, 28], [75, altura - 150, 22], [995, altura - 170, 26],
+      [190, 65, 14], [870, 75, 16], [540, 55, 15],
+    ];
+    flocos.forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, 'rgba(254, 243, 199, 0.32)'));
+    // Bolinhas douradas sutis penduradas no topo
+    const bolas = [
+      [85, 95, 22, '#F59E0B'],
+      [155, 65, 16, '#DC2626'],
+      [995, 90, 22, '#F59E0B'],
+      [925, 62, 16, '#16A34A'],
+    ];
+    bolas.forEach(([bx, by, r, cor]) => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx, by - r);
+      ctx.stroke();
+      ctx.fillStyle = cor;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  } else if (tipo === 'carnaval') {
+    const coresConfete = ['#FACC15', '#F472B6', '#2DD4BF', '#FB923C', '#A78BFA', '#38BDF8'];
+    const pontos = [
+      [60, 80], [140, 130], [220, 55], [860, 60], [950, 125], [1020, 75],
+      [55, 420], [1025, 460], [50, 880], [1030, 860],
+      [80, altura - 120], [180, altura - 60], [900, altura - 70], [1005, altura - 130],
+    ];
+    pontos.forEach(([px, py], idx) => {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate((idx * 0.7) % Math.PI);
+      ctx.fillStyle = coresConfete[idx % coresConfete.length];
+      ctx.globalAlpha = 0.72;
+      if (idx % 2 === 0) {
+        ctx.fillRect(-10, -5, 20, 10);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    // Serpentinas onduladas nos cantos superiores
+    [
+      [40, 20, '#FACC15'],
+      [1040, 20, '#2DD4BF'],
+    ].forEach(([sx, sy, cor]) => {
+      ctx.save();
+      ctx.strokeStyle = cor;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(sx + (sx < 500 ? 40 : -40), sy + 60, sx + (sx < 500 ? -20 : 20), sy + 120, sx + (sx < 500 ? 35 : -35), sy + 180);
+      ctx.stroke();
+      ctx.restore();
+    });
+  } else if (tipo === 'pascoa') {
+    const patinhas = [
+      [85, 115, 0.9, -0.3], [990, 125, 0.9, 0.3],
+      [60, altura - 160, 0.85, 0.25], [1010, altura - 150, 0.85, -0.25],
+      [540, 62, 0.7, 0],
+    ];
+    patinhas.forEach(([x, y, s, a]) =>
+      desenharPatinha(ctx, x, y, s, 'rgba(252, 231, 243, 0.35)', a)
+    );
+  } else if (tipo === 'farroupilha') {
+    // Faixas diagonais sutis nas cores do RS nos cantos
+    const desenharFaixasRS = (x0, y0, dir) => {
+      const cores = ['#16A34A', '#DC2626', '#EAB308'];
+      cores.forEach((cor, idx) => {
+        ctx.save();
+        ctx.strokeStyle = cor;
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + idx * 20 * dir);
+        ctx.lineTo(x0 + 210 * dir, y0 - 150 * dir + idx * 20 * dir);
+        ctx.stroke();
+        ctx.restore();
+      });
+    };
+    desenharFaixasRS(0, 170, 1);
+    desenharFaixasRS(largura, altura - 170, -1);
+  } else if (tipo === 'dia_animais') {
+    const patinhas = [
+      [90, 110, 1.0, -0.25], [985, 115, 1.0, 0.25],
+      [75, altura - 165, 0.95, 0.2], [1005, altura - 155, 0.95, -0.2],
+      [540, 58, 0.75, 0],
+    ];
+    patinhas.forEach(([x, y, s, a]) =>
+      desenharPatinha(ctx, x, y, s, 'rgba(253, 230, 138, 0.28)', a)
+    );
+  } else if (tipo === 'halloween') {
+    // Teia sutil no canto superior esquerdo
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 5; i++) {
+      const ang = (i * Math.PI) / 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ang) * 210, Math.sin(ang) * 210);
+      ctx.stroke();
+    }
+    [60, 115, 170].forEach((r) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI / 2);
+      ctx.stroke();
+    });
+    ctx.restore();
+    // Fantasminha fofo discreto no canto superior direito
+    const gx = largura - 95;
+    const gy = ehStory ? 110 : 54;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.arc(gx, gy, 24, Math.PI, 0);
+    ctx.lineTo(gx + 24, gy + 26);
+    ctx.lineTo(gx + 12, gy + 18);
+    ctx.lineTo(gx, gy + 26);
+    ctx.lineTo(gx - 12, gy + 18);
+    ctx.lineTo(gx - 24, gy + 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#2E1065';
+    ctx.beginPath();
+    ctx.arc(gx - 8, gy - 2, 3.5, 0, Math.PI * 2);
+    ctx.arc(gx + 8, gy - 2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (tipo === 'festa_junina') {
+    // Bandeirinhas coloridas penduradas no topo
+    const coresBand = ['#EF4444', '#FACC15', '#3B82F6', '#22C55E', '#F97316', '#EC4899'];
+    const numBand = 14;
+    const passo = largura / numBand;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.quadraticCurveTo(largura / 2, ehStory ? 54 : 32, largura, 12);
+    ctx.stroke();
+
+    for (let i = 0; i < numBand; i++) {
+      const t = (i + 0.5) / numBand;
+      const bx = i * passo + passo * 0.1;
+      const bw = passo * 0.8;
+      const curvaY = 12 + 4 * t * (1 - t) * (ehStory ? 42 : 20);
+      const bh = ehStory ? 48 : 30;
+      ctx.fillStyle = coresBand[i % coresBand.length];
+      ctx.globalAlpha = 0.88;
+      ctx.beginPath();
+      ctx.moveTo(bx, curvaY);
+      ctx.lineTo(bx + bw, curvaY);
+      ctx.lineTo(bx + bw, curvaY + bh);
+      ctx.lineTo(bx + bw / 2, curvaY + bh * 0.68);
+      ctx.lineTo(bx, curvaY + bh);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (tipo === 'abril_laranja') {
+    // Patinhas e laço sutil no fundo
+    const patinhas = [
+      [85, 120, 0.9, -0.25], [990, 125, 0.9, 0.25],
+      [75, altura - 150, 0.85, 0.2], [1005, altura - 150, 0.85, -0.2],
+    ];
+    patinhas.forEach(([x, y, s, a]) =>
+      desenharPatinha(ctx, x, y, s, 'rgba(255, 237, 213, 0.24)', a)
+    );
+  } else if (tipo === 'inverno') {
+    const flocos = [
+      [90, 105, 26], [985, 115, 28], [70, altura - 165, 24], [1000, altura - 155, 26],
+      [210, 62, 15], [875, 68, 16], [540, 52, 14],
+    ];
+    flocos.forEach(([x, y, r]) => desenharFlocoNeve(ctx, x, y, r, 'rgba(186, 230, 253, 0.30)'));
+  }
+}
+
+/**
+ * Desenha um detalhe temático sutil e elegante na moldura da foto sem cobrir o rosto do animal.
+ */
+function desenharDetalheTemaNaFoto(ctx, tema, fotoX, fotoY, fotoW, fotoH) {
+  const tipo = tema.decoracao || 'padrao';
+  if (tipo === 'padrao') return;
+
+  if (tipo === 'natal') {
+    // Gorro de Papai Noel no canto superior direito da moldura da foto
+    ctx.save();
+    ctx.translate(fotoX + fotoW - 14, fotoY + 8);
+    ctx.rotate(0.28);
+    // Cone vermelho
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.moveTo(-42, 14);
+    ctx.quadraticCurveTo(-5, -42, 42, -10);
+    ctx.lineTo(28, 14);
+    ctx.closePath();
+    ctx.fill();
+    // Pompom branco
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(44, -8, 11, 0, Math.PI * 2);
+    ctx.fill();
+    // Barra branca fofa
+    desenharRetanguloArredondado(ctx, -46, 8, 80, 16, 8);
+    ctx.fill();
+    ctx.restore();
+  } else if (tipo === 'pascoa') {
+    // Orelhinhas de coelho pastel discretas no topo esquerdo da moldura
+    ctx.save();
+    ctx.translate(fotoX + 54, fotoY - 2);
+    [
+      [-14, -0.22],
+      [14, 0.22],
+    ].forEach(([ox, rot]) => {
+      ctx.save();
+      ctx.translate(ox, 0);
+      ctx.rotate(rot);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#DDD6FE';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -18, 11, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FBCFE8';
+      ctx.beginPath();
+      ctx.ellipse(0, -16, 5.5, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+  } else if (tipo === 'farroupilha') {
+    // Detalhe de lenço gaúcho vermelho dobrado no canto superior esquerdo
+    ctx.save();
+    ctx.translate(fotoX + 18, fotoY + 18);
+    ctx.fillStyle = '#DC2626';
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.lineTo(54, -22);
+    ctx.lineTo(-22, 54);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  } else if (tipo === 'abril_laranja') {
+    // Laço de conscientização laranja no canto superior direito da foto
+    ctx.save();
+    ctx.translate(fotoX + fotoW - 36, fotoY + 38);
+    ctx.strokeStyle = '#EA580C';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, 24);
+    ctx.bezierCurveTo(-18, -22, 18, -22, 14, 24);
+    ctx.stroke();
+    ctx.strokeStyle = '#FDBA74';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  } else if (tipo === 'halloween') {
+    // Abóbora fofa no canto inferior direito da moldura
+    const px = fotoX + fotoW - 34;
+    const py = fotoY + fotoH - 26;
+    ctx.save();
+    ctx.fillStyle = '#EA580C';
+    ctx.beginPath();
+    ctx.ellipse(px - 10, py, 14, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(px + 10, py, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath();
+    ctx.ellipse(px, py, 14, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Cabinho verde
+    ctx.fillStyle = '#15803D';
+    ctx.fillRect(px - 3, py - 26, 6, 9);
+    // Olhinhos sorridentes
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(px - 6, py - 3, 2.5, 0, Math.PI * 2);
+    ctx.arc(px + 6, py - 3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (tipo === 'festa_junina') {
+    // Fogueirinha estilizada discreta no canto inferior direito
+    const fx = fotoX + fotoW - 34;
+    const fy = fotoY + fotoH - 22;
+    ctx.save();
+    ctx.strokeStyle = '#7C2D12';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx - 16, fy + 8);
+    ctx.lineTo(fx + 16, fy - 4);
+    ctx.moveTo(fx + 16, fy + 8);
+    ctx.lineTo(fx - 16, fy - 4);
+    ctx.stroke();
+    // Chama externa laranja
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - 28);
+    ctx.quadraticCurveTo(fx + 18, fy - 8, fx, fy + 4);
+    ctx.quadraticCurveTo(fx - 18, fy - 8, fx, fy - 28);
+    ctx.fill();
+    // Chama interna amarela
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - 18);
+    ctx.quadraticCurveTo(fx + 9, fy - 6, fx, fy + 2);
+    ctx.quadraticCurveTo(fx - 9, fy - 6, fx, fy - 18);
+    ctx.fill();
+    ctx.restore();
+  } else if (tipo === 'inverno') {
+    // Detalhe de cachecol aconchegante no canto inferior esquerdo da moldura
+    const cx = fotoX + 16;
+    const cy = fotoY + fotoH - 24;
+    ctx.save();
+    desenharRetanguloArredondado(ctx, cx, cy, 56, 18, 9);
+    ctx.fillStyle = '#9F1239';
+    ctx.fill();
+    desenharRetanguloArredondado(ctx, cx + 36, cy + 4, 16, 30, 6);
+    ctx.fill();
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(cx + 10, cy, 5, 18);
+    ctx.fillRect(cx + 22, cy, 5, 18);
+    ctx.restore();
+  } else if (tipo === 'ano_novo') {
+    desenharEstrela4Pontas(ctx, fotoX + fotoW - 22, fotoY + 22, 16, '#F59E0B');
+    desenharEstrela4Pontas(ctx, fotoX + 24, fotoY + 24, 12, '#38BDF8');
+  }
+}
+
+/**
+ * Desenha texto centralizado ajustando o tamanho da fonte caso a frase do tema seja longa.
+ */
+function desenharTextoBannerAjustado(ctx, texto, cx, cy, maxLargura, tamanhoBase, cor) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = cor;
+  let tamanho = tamanhoBase;
+  ctx.font = `800 ${tamanho}px Inter, Poppins, sans-serif`;
+  while (ctx.measureText(texto).width > maxLargura && tamanho > 17) {
+    tamanho -= 1;
+    ctx.font = `800 ${tamanho}px Inter, Poppins, sans-serif`;
+  }
+  ctx.fillText(truncarTexto(ctx, texto, maxLargura), cx, cy);
+  ctx.restore();
+}
+
+/**
  * Desenha fundo editorial com gradiente profundo, luzes orgânicas sutis e detalhes geométricos.
  */
-function desenharFundoEditorial(ctx, largura, altura) {
+function desenharFundoEditorial(ctx, largura, altura, tema = TEMAS.padrao) {
   const gradFundo = ctx.createLinearGradient(0, 0, largura * 0.4, altura);
-  gradFundo.addColorStop(0, '#1E4A35');
-  gradFundo.addColorStop(0.5, '#153626');
-  gradFundo.addColorStop(1, '#0E2419');
+  gradFundo.addColorStop(0, tema.fundo[0]);
+  gradFundo.addColorStop(0.5, tema.fundo[1]);
+  gradFundo.addColorStop(1, tema.fundo[2]);
   ctx.fillStyle = gradFundo;
   ctx.fillRect(0, 0, largura, altura);
 
@@ -234,12 +701,12 @@ function desenharFundoEditorial(ctx, largura, altura) {
     altura * 0.1,
     largura * 0.65
   );
-  glowTopo.addColorStop(0, 'rgba(244, 96, 73, 0.22)');
-  glowTopo.addColorStop(1, 'rgba(244, 96, 73, 0)');
+  glowTopo.addColorStop(0, tema.glowTopo);
+  glowTopo.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glowTopo;
   ctx.fillRect(0, 0, largura, altura);
 
-  // Brilho menta suave na base esquerda
+  // Brilho suave na base esquerda
   const glowBase = ctx.createRadialGradient(
     largura * 0.12,
     altura * 0.88,
@@ -248,8 +715,8 @@ function desenharFundoEditorial(ctx, largura, altura) {
     altura * 0.88,
     largura * 0.6
   );
-  glowBase.addColorStop(0, 'rgba(167, 243, 208, 0.14)');
-  glowBase.addColorStop(1, 'rgba(167, 243, 208, 0)');
+  glowBase.addColorStop(0, tema.glowBase);
+  glowBase.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glowBase;
   ctx.fillRect(0, 0, largura, altura);
 
@@ -265,24 +732,36 @@ function desenharFundoEditorial(ctx, largura, altura) {
   ctx.arc(largura * 0.06, altura * 0.92, 230, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
+
+  // Decorações temáticas sazonais no fundo
+  desenharDecoracoesFundo(ctx, tema, largura, altura);
 }
 
 /**
  * Desenha um card de atributo com barrinha de destaque lateral e tipografia refinada.
  */
-function desenharCardAtributo(ctx, bx, by, boxW, boxH, rotulo, valor, { compacto = false } = {}) {
+function desenharCardAtributo(
+  ctx,
+  bx,
+  by,
+  boxW,
+  boxH,
+  rotulo,
+  valor,
+  { compacto = false, tema = TEMAS.padrao } = {}
+) {
   ctx.save();
   desenharRetanguloArredondado(ctx, bx, by, boxW, boxH, compacto ? 16 : 20);
   const gradBox = ctx.createLinearGradient(bx, by, bx, by + boxH);
-  gradBox.addColorStop(0, '#F6FAF7');
-  gradBox.addColorStop(1, '#EBF3EE');
+  gradBox.addColorStop(0, tema.cardAtributoFundo[0]);
+  gradBox.addColorStop(1, tema.cardAtributoFundo[1]);
   ctx.fillStyle = gradBox;
   ctx.fill();
-  ctx.strokeStyle = '#D3E3D9';
+  ctx.strokeStyle = tema.cardAtributoBorda;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Barrinha lateral laranja institucional
+  // Barrinha lateral de destaque do tema
   desenharRetanguloArredondado(
     ctx,
     bx + 12,
@@ -291,7 +770,7 @@ function desenharCardAtributo(ctx, bx, by, boxW, boxH, rotulo, valor, { compacto
     boxH - (compacto ? 28 : 32),
     3
   );
-  ctx.fillStyle = CORES.laranja;
+  ctx.fillStyle = tema.acento;
   ctx.fill();
 
   const textX = bx + 30;
@@ -315,16 +794,17 @@ function desenharCardAtributo(ctx, bx, by, boxW, boxH, rotulo, valor, { compacto
 }
 
 /**
- * Renderiza o canvas 1080x1920 (Story 9:16) para Pet
+ * Renderiza o canvas 1080x1920 (Story 9:16) para Pet com suporte a temas sazonais.
  */
-function desenharCanvasStory(pet, imgPet, imgLogo) {
+export function desenharCanvasStory(pet, imgPet, imgLogo, temaObj = TEMAS.padrao) {
+  const tema = temaObj || TEMAS.padrao;
   const canvas = document.createElement('canvas');
   canvas.width = STORY_WIDTH;
   canvas.height = STORY_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
-  desenharFundoEditorial(ctx, STORY_WIDTH, STORY_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE E TEMA SAZONAL
+  desenharFundoEditorial(ctx, STORY_WIDTH, STORY_HEIGHT, tema);
 
   // 2. CABEÇALHO COM LOGOTIPO OFICIAL DA APIA
   const headerY = 156;
@@ -360,30 +840,36 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.fillText('LAGOA VERMELHA • RS', 392, headerY + 95);
   ctx.restore();
 
-  // Faixa Laranja com Gradiente: "ADOTE UM AMIGO!"
+  // Faixa Principal do Tema
   const bannerY = 288;
   const bannerH = 72;
+  const bannerX = 86;
+  const bannerW = STORY_WIDTH - 172;
   ctx.save();
-  desenharRetanguloArredondado(ctx, 195, bannerY, 690, bannerH, 36);
-  const gradBanner = ctx.createLinearGradient(195, bannerY, 885, bannerY + bannerH);
-  gradBanner.addColorStop(0, '#F76E50');
-  gradBanner.addColorStop(1, '#DC4C31');
+  desenharRetanguloArredondado(ctx, bannerX, bannerY, bannerW, bannerH, 36);
+  const gradBanner = ctx.createLinearGradient(bannerX, bannerY, bannerX + bannerW, bannerY + bannerH);
+  gradBanner.addColorStop(0, tema.banner[0]);
+  gradBanner.addColorStop(1, tema.banner[1]);
   ctx.fillStyle = gradBanner;
-  ctx.shadowColor = 'rgba(220, 76, 49, 0.42)';
+  ctx.shadowColor = tema.bannerSombra;
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = 8;
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
   ctx.lineWidth = 2;
   ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = CORES.branco;
-  ctx.font = '800 34px Inter, Poppins, sans-serif';
-  ctx.fillText('🐾  ADOTE UM AMIGO!  🐾', STORY_WIDTH / 2, bannerY + bannerH / 2 + 1);
   ctx.restore();
+
+  desenharTextoBannerAjustado(
+    ctx,
+    tema.fraseStory || tema.frase,
+    STORY_WIDTH / 2,
+    bannerY + bannerH / 2 + 1,
+    bannerW - 56,
+    33,
+    tema.bannerTexto
+  );
 
   // 3. CARD CENTRAL PREMIUM
   const cardX = 72;
@@ -394,14 +880,14 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.save();
   desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 42);
   const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-  gradCard.addColorStop(0, '#FFFFFF');
-  gradCard.addColorStop(1, '#F6FAF7');
+  gradCard.addColorStop(0, tema.cardFundo[0]);
+  gradCard.addColorStop(1, tema.cardFundo[1]);
   ctx.fillStyle = gradCard;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
   ctx.shadowBlur = 42;
   ctx.shadowOffsetY = 18;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
@@ -413,8 +899,8 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   const fotoY = cardY + 32;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 32);
-  ctx.fillStyle = '#E4EFE8';
+  desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 32);
+  ctx.fillStyle = tema.fotoMoldura;
   ctx.shadowColor = 'rgba(18, 44, 32, 0.16)';
   ctx.shadowBlur = 20;
   ctx.shadowOffsetY = 8;
@@ -434,11 +920,14 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.fillRect(fotoX, fotoY + fotoH - 140, fotoW, 140);
   ctx.restore();
 
+  // Detalhe temático sutil na moldura da foto
+  desenharDetalheTemaNaFoto(ctx, tema, fotoX, fotoY, fotoW, fotoH);
+
   // Badge flutuante de espécie
   const textoEspecie = pet.species === 'gato' ? '🐱  GATO PARA ADOÇÃO' : '🐶  CÃO PARA ADOÇÃO';
   ctx.save();
   desenharRetanguloArredondado(ctx, (STORY_WIDTH - 290) / 2, fotoY + fotoH - 24, 290, 46, 23);
-  ctx.fillStyle = CORES.verdeEscuro;
+  ctx.fillStyle = tema.badgeFundo;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
   ctx.shadowBlur = 14;
   ctx.shadowOffsetY = 4;
@@ -447,7 +936,7 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  ctx.fillStyle = CORES.branco;
+  ctx.fillStyle = tema.badgeTexto;
   ctx.font = '800 18px Inter, Poppins, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -459,14 +948,14 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = CORES.verdeEscuro;
+  ctx.fillStyle = tema.nomeCor;
   ctx.font = '800 56px Inter, Poppins, sans-serif';
   const nomeTruncado = truncarTexto(ctx, (pet.name || 'Amigo').toUpperCase(), cardW - 80);
   ctx.fillText(nomeTruncado, STORY_WIDTH / 2, nomeY);
 
-  // Linha laranja de destaque sob o nome
+  // Linha de destaque do tema sob o nome
   desenharRetanguloArredondado(ctx, (STORY_WIDTH - 76) / 2, nomeY + 12, 76, 5, 3);
-  ctx.fillStyle = CORES.laranja;
+  ctx.fillStyle = tema.acento;
   ctx.fill();
 
   // Subtítulo / temperamento
@@ -493,14 +982,14 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
     const row = Math.floor(index / 2);
     const bx = gradeX + col * (boxW + gap);
     const by = gradeY + row * (boxH + gap);
-    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor);
+    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor, { tema });
   });
 
   // 4. RODAPÉ GLASSMORPHISM
   const footerTextoY = cardY + cardH + 46; // 1580
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.fillStyle = CORES.verdeMenta;
+  ctx.fillStyle = tema.footerTexto;
   ctx.font = '600 25px Inter, Poppins, sans-serif';
   ctx.fillText(
     'Quer adotar ou ajudar? Fale conosco nas redes sociais!',
@@ -518,7 +1007,7 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 34);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
+  ctx.strokeStyle = tema.ctaBorda;
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -527,7 +1016,7 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
   ctx.font = '800 35px Inter, Poppins, sans-serif';
   ctx.fillText('📸  @ongapia.oficial', STORY_WIDTH / 2, ctaY + 56);
 
-  ctx.fillStyle = CORES.verdeMenta;
+  ctx.fillStyle = tema.footerTexto;
   ctx.font = '700 26px Inter, Poppins, sans-serif';
   ctx.fillText('WhatsApp: (54) 99654-6910', STORY_WIDTH / 2, ctaY + 102);
   ctx.restore();
@@ -536,23 +1025,24 @@ function desenharCanvasStory(pet, imgPet, imgLogo) {
 }
 
 /**
- * Renderiza o canvas 1080x1080 (Feed 1:1 do Instagram) para Pet
+ * Renderiza o canvas 1080x1080 (Feed 1:1 do Instagram) para Pet com suporte a temas sazonais.
  */
-function desenharCanvasFeed(pet, imgPet, imgLogo) {
+export function desenharCanvasFeed(pet, imgPet, imgLogo, temaObj = TEMAS.padrao) {
+  const tema = temaObj || TEMAS.padrao;
   const canvas = document.createElement('canvas');
   canvas.width = FEED_WIDTH;
   canvas.height = FEED_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. FUNDO EDITORIAL COM PROFUNDIDADE
-  desenharFundoEditorial(ctx, FEED_WIDTH, FEED_HEIGHT);
+  // 1. FUNDO EDITORIAL COM PROFUNDIDADE E TEMA SAZONAL
+  desenharFundoEditorial(ctx, FEED_WIDTH, FEED_HEIGHT, tema);
 
   // 2. CABEÇALHO SUPERIOR
   const topY = 20;
   const headerH = 74;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, 40, topY, 560, headerH, 24);
+  desenharRetanguloArredondado(ctx, 40, topY, 520, headerH, 24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
   ctx.shadowBlur = 18;
@@ -563,44 +1053,50 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   if (imgLogo) {
     const alturaLogo = 54;
     const larguraLogo = (imgLogo.naturalWidth / imgLogo.naturalHeight) * alturaLogo;
-    ctx.drawImage(imgLogo, 60, topY + 10, larguraLogo, alturaLogo);
+    ctx.drawImage(imgLogo, 58, topY + 10, larguraLogo, alturaLogo);
   }
 
   ctx.save();
   ctx.textAlign = 'left';
   ctx.fillStyle = '#DC2626';
   ctx.font = '800 25px Montserrat, Inter, Poppins, sans-serif';
-  ctx.fillText('ONG APIA', 172, topY + 30);
+  ctx.fillText('ONG APIA', 166, topY + 30);
 
   ctx.fillStyle = CORES.verdeEscuro;
   ctx.font = '700 14px Inter, Poppins, sans-serif';
-  ctx.fillText('Protetores Incondicionais dos Animais', 172, topY + 49);
+  ctx.fillText('Protetores Incondicionais dos Animais', 166, topY + 49);
 
   ctx.fillStyle = CORES.laranja;
   ctx.font = '700 13px Montserrat, Inter, sans-serif';
-  ctx.fillText('LAGOA VERMELHA • RS', 172, topY + 65);
+  ctx.fillText('LAGOA VERMELHA • RS', 166, topY + 65);
   ctx.restore();
 
+  const bannerFeedX = 578;
+  const bannerFeedW = 462;
   ctx.save();
-  desenharRetanguloArredondado(ctx, 618, topY + 3, 422, 68, 34);
-  const gradBanner = ctx.createLinearGradient(618, topY, 1040, topY + 70);
-  gradBanner.addColorStop(0, '#F76E50');
-  gradBanner.addColorStop(1, '#DC4C31');
+  desenharRetanguloArredondado(ctx, bannerFeedX, topY + 3, bannerFeedW, 68, 34);
+  const gradBanner = ctx.createLinearGradient(bannerFeedX, topY, bannerFeedX + bannerFeedW, topY + 70);
+  gradBanner.addColorStop(0, tema.banner[0]);
+  gradBanner.addColorStop(1, tema.banner[1]);
   ctx.fillStyle = gradBanner;
-  ctx.shadowColor = 'rgba(220, 76, 49, 0.4)';
+  ctx.shadowColor = tema.bannerSombra;
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
   ctx.lineWidth = 2;
   ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = CORES.branco;
-  ctx.font = '800 24px Inter, Poppins, sans-serif';
-  ctx.fillText('🐾  ADOTE UM AMIGO!', 829, topY + 37);
   ctx.restore();
+
+  desenharTextoBannerAjustado(
+    ctx,
+    tema.fraseFeed || tema.frase,
+    bannerFeedX + bannerFeedW / 2,
+    topY + 37,
+    bannerFeedW - 36,
+    24,
+    tema.bannerTexto
+  );
 
   // 3. CARD CENTRAL PREMIUM DO PET
   const cardX = 40;
@@ -611,14 +1107,14 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   ctx.save();
   desenharRetanguloArredondado(ctx, cardX, cardY, cardW, cardH, 36);
   const gradCard = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-  gradCard.addColorStop(0, '#FFFFFF');
-  gradCard.addColorStop(1, '#F6FAF7');
+  gradCard.addColorStop(0, tema.cardFundo[0]);
+  gradCard.addColorStop(1, tema.cardFundo[1]);
   ctx.fillStyle = gradCard;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
   ctx.shadowBlur = 34;
   ctx.shadowOffsetY = 14;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
@@ -630,8 +1126,8 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   const fotoY = cardY + 18;
 
   ctx.save();
-  desenharRetanguloArredondado(ctx, fotoX - 5, fotoY - 5, fotoW + 10, fotoH + 10, 28);
-  ctx.fillStyle = '#E4EFE8';
+  desenharRetanguloArredondado(ctx, fotoX - 6, fotoY - 6, fotoW + 12, fotoH + 12, 28);
+  ctx.fillStyle = tema.fotoMoldura;
   ctx.shadowColor = 'rgba(18, 44, 32, 0.14)';
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
@@ -651,11 +1147,14 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   ctx.fillRect(fotoX, fotoY + fotoH - 110, fotoW, 110);
   ctx.restore();
 
+  // Detalhe temático sutil na moldura da foto
+  desenharDetalheTemaNaFoto(ctx, tema, fotoX, fotoY, fotoW, fotoH);
+
   // Badge flutuante de espécie
   const textoEspecie = pet.species === 'gato' ? '🐱  GATO PARA ADOÇÃO' : '🐶  CÃO PARA ADOÇÃO';
   ctx.save();
   desenharRetanguloArredondado(ctx, (FEED_WIDTH - 266) / 2, fotoY + fotoH - 20, 266, 40, 20);
-  ctx.fillStyle = CORES.verdeEscuro;
+  ctx.fillStyle = tema.badgeFundo;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
   ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 3;
@@ -664,7 +1163,7 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  ctx.fillStyle = CORES.branco;
+  ctx.fillStyle = tema.badgeTexto;
   ctx.font = '800 16px Inter, Poppins, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -676,13 +1175,13 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = CORES.verdeEscuro;
+  ctx.fillStyle = tema.nomeCor;
   ctx.font = '800 42px Inter, Poppins, sans-serif';
   const nomeTruncado = truncarTexto(ctx, (pet.name || 'Amigo').toUpperCase(), cardW - 80);
   ctx.fillText(nomeTruncado, FEED_WIDTH / 2, nomeY);
 
   desenharRetanguloArredondado(ctx, (FEED_WIDTH - 60) / 2, nomeY + 8, 60, 4, 2);
-  ctx.fillStyle = CORES.laranja;
+  ctx.fillStyle = tema.acento;
   ctx.fill();
 
   const subtitulo =
@@ -708,7 +1207,10 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
     const row = Math.floor(index / 2);
     const bx = gradeX + col * (boxW + gap);
     const by = gradeY + row * (boxH + gap);
-    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor, { compacto: true });
+    desenharCardAtributo(ctx, bx, by, boxW, boxH, item.rotulo, item.valor, {
+      compacto: true,
+      tema,
+    });
   });
 
   // 4. RODAPÉ GLASSMORPHISM
@@ -721,15 +1223,17 @@ function desenharCanvasFeed(pet, imgPet, imgLogo) {
   desenharRetanguloArredondado(ctx, ctaX, ctaY, ctaW, ctaH, 24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(167, 243, 208, 0.3)';
+  ctx.strokeStyle = tema.ctaBorda;
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = CORES.verdeMenta;
+  ctx.fillStyle = tema.footerTexto;
   ctx.font = '600 18px Inter, Poppins, sans-serif';
   ctx.fillText(
-    'Quer adotar ou ajudar? Entre em contato conosco:',
+    tema.id === 'padrao'
+      ? 'Quer adotar ou ajudar? Entre em contato conosco:'
+      : tema.frase,
     FEED_WIDTH / 2,
     ctaY + 28
   );
@@ -1312,9 +1816,10 @@ export function useStoryGenerator() {
   );
 
   const gerarStoryPet = useCallback(
-    async (pet, { baixarAutomaticamente = false, formato = 'story' } = {}) => {
+    async (pet, { baixarAutomaticamente = false, formato = 'story', tema = 'auto' } = {}) => {
       if (!pet) return null;
 
+      const temaResolvido = typeof tema === 'object' && tema !== null ? tema : resolverTema(tema);
       const idAtual = ++geracaoIdRef.current;
       setGerandoStory(true);
       setErroStory(null);
@@ -1336,8 +1841,8 @@ export function useStoryGenerator() {
 
         if (geracaoIdRef.current !== idAtual) return null;
 
-        const canvasStory = desenharCanvasStory(pet, imgPet, imgLogo);
-        const canvasFeed = desenharCanvasFeed(pet, imgPet, imgLogo);
+        const canvasStory = desenharCanvasStory(pet, imgPet, imgLogo, temaResolvido);
+        const canvasFeed = desenharCanvasFeed(pet, imgPet, imgLogo, temaResolvido);
 
         const [blobStory, blobFeed] = await Promise.all([
           canvasParaBlob(canvasStory),
