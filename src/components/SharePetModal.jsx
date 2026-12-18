@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
 import Modal from 'react-bootstrap/Modal';
 import Button from 'react-bootstrap/Button';
+import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import Alert from 'react-bootstrap/Alert';
 import { Copy, Check, Share2, Download, Instagram, CheckCircle2 } from 'lucide-react';
 import { useStoryGenerator } from '../hooks/useStoryGenerator.js';
+import { TEMAS, obterTemaPorData } from '../utils/temasSazonais.js';
 
 export const SharePetModal = ({ pet, isOpen, onClose }) => {
   const [copiado, setCopiado] = useState(false);
   const [formatoAtivo, setFormatoAtivo] = useState('story');
+  const [temaSelecionado, setTemaSelecionado] = useState('auto');
   const [formatoBaixado, setFormatoBaixado] = useState(null);
   const {
     gerarStoryPet,
@@ -19,15 +22,23 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
     erroStory,
   } = useStoryGenerator();
 
+  const temaAutomaticoHoje = obterTemaPorData();
+
   useEffect(() => {
     if (isOpen && pet) {
       setFormatoAtivo('story');
+      setTemaSelecionado('auto');
       setFormatoBaixado(null);
-      gerarStoryPet(pet, { baixarAutomaticamente: false });
     } else if (!isOpen) {
       limparPreviews();
     }
-  }, [isOpen, pet, gerarStoryPet, limparPreviews]);
+  }, [isOpen, pet, limparPreviews]);
+
+  useEffect(() => {
+    if (isOpen && pet) {
+      gerarStoryPet(pet, { baixarAutomaticamente: false, tema: temaSelecionado });
+    }
+  }, [isOpen, pet, temaSelecionado, gerarStoryPet]);
 
   if (!pet) return null;
 
@@ -49,6 +60,7 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
     const resultado = await gerarStoryPet(pet, {
       baixarAutomaticamente: true,
       formato,
+      tema: temaSelecionado,
     });
     if (resultado) {
       setFormatoBaixado(formato);
@@ -88,6 +100,31 @@ export const SharePetModal = ({ pet, isOpen, onClose }) => {
             {erroStory}
           </Alert>
         )}
+
+        {/* Seletor de Tema Sazonal */}
+        <Form.Group className="mb-3">
+          <Form.Label className="small fw-semibold text-muted mb-1">
+            Tema da arte:
+          </Form.Label>
+          <Form.Select
+            size="sm"
+            aria-label="Selecionar tema da arte"
+            value={temaSelecionado}
+            onChange={(e) => {
+              setTemaSelecionado(e.target.value);
+              setFormatoBaixado(null);
+            }}
+          >
+            <option value="auto">
+              {temaAutomaticoHoje.icone} {temaAutomaticoHoje.nome}
+            </option>
+            {temaAutomaticoHoje.id !== 'padrao' && (
+              <option value="padrao">
+                {TEMAS.padrao.icone} {TEMAS.padrao.nome}
+              </option>
+            )}
+          </Form.Select>
+        </Form.Group>
 
         {/* Alternador de visualização entre Story (9:16) e Feed (1:1) */}
         <div className="d-flex justify-content-center gap-2 mb-2">
