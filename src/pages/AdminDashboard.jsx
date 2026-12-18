@@ -64,6 +64,16 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
   const fim = Math.min(paginaAtual * itensPorPagina, totalItens);
   const paginas = gerarListaPaginas(paginaAtual, totalPaginas);
 
+  const irParaPagina = (novaPagina) => {
+    aoMudarPagina(novaPagina);
+    const topoAbas = document.getElementById('admin-abas-topo');
+    if (topoAbas) {
+      topoAbas.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 px-3 py-3 border-top bg-light">
       <small className="text-muted fw-medium">
@@ -74,7 +84,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           size="sm"
           variant="outline-secondary"
           disabled={paginaAtual <= 1}
-          onClick={() => aoMudarPagina(paginaAtual - 1)}
+          onClick={() => irParaPagina(paginaAtual - 1)}
           className="px-2 py-1 bg-white"
         >
           Anterior
@@ -89,7 +99,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
               key={item}
               size="sm"
               variant={item === paginaAtual ? 'success' : 'outline-secondary'}
-              onClick={() => aoMudarPagina(item)}
+              onClick={() => irParaPagina(item)}
               className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : 'bg-white'}`}
               style={{ minWidth: '32px' }}
             >
@@ -101,7 +111,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           size="sm"
           variant="outline-secondary"
           disabled={paginaAtual >= totalPaginas}
-          onClick={() => aoMudarPagina(paginaAtual + 1)}
+          onClick={() => irParaPagina(paginaAtual + 1)}
           className="px-2 py-1 bg-white"
         >
           Próxima
@@ -837,7 +847,7 @@ export const AdminDashboard = () => {
       </Row>
 
       {/* Abas */}
-      <Nav variant="tabs" className="mb-4">
+      <Nav id="admin-abas-topo" variant="tabs" className="mb-4" style={{ scrollMarginTop: '20px' }}>
         <Nav.Item>
           <Nav.Link
             active={abaAtiva === 'animals'}
