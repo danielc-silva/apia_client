@@ -100,6 +100,28 @@ body {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+.btn-apia-surface {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-apia-surface:hover,
+.btn-apia-surface:focus-visible {
+  background-color: var(--apia-light);
+  border-color: var(--apia-dark);
+  color: var(--apia-dark);
+  box-shadow: 0 2px 6px rgba(30, 70, 51, 0.12);
+}
+
+.btn-apia-surface:active {
+  background-color: #dce9df !important;
+  border-color: var(--apia-dark) !important;
+  color: var(--apia-dark) !important;
+}
+
 /* Cards e elementos visuais limpos */
 .card-apia {
   border: 1px solid #e2e8f0;

@@ -88,7 +88,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           variant="outline-secondary"
           disabled={paginaAtual <= 1}
           onClick={() => irParaPagina(paginaAtual - 1)}
-          className="px-2 py-1 bg-white"
+          className="px-2 py-1"
         >
           Anterior
         </Button>
@@ -103,7 +103,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
               size="sm"
               variant={item === paginaAtual ? 'success' : 'outline-secondary'}
               onClick={() => irParaPagina(item)}
-              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : 'bg-white'}`}
+              className={`px-2 py-1 fw-semibold ${item === paginaAtual ? 'btn-apia-dark' : ''}`}
               style={{ minWidth: '32px' }}
             >
               {item}
@@ -115,7 +115,7 @@ function PaginacaoAdmin({ paginaAtual, totalItens, itensPorPagina, aoMudarPagina
           variant="outline-secondary"
           disabled={paginaAtual >= totalPaginas}
           onClick={() => irParaPagina(paginaAtual + 1)}
-          className="px-2 py-1 bg-white"
+          className="px-2 py-1"
         >
           Próxima
         </Button>
@@ -902,7 +902,7 @@ export const AdminDashboard = () => {
                 setErroMinhaSenha('');
                 setModalMinhaSenhaAberto(true);
               }}
-              className="d-inline-flex align-items-center gap-1 px-3 py-2 fw-semibold bg-white"
+              className="d-inline-flex align-items-center gap-1 px-3 py-2 fw-semibold"
             >
               <KeyRound size={15} />
               Minha Senha
@@ -1552,10 +1552,10 @@ export const AdminDashboard = () => {
                   />
                   <Button
                     type="button"
-                    variant="outline-dark"
+                    variant="light"
                     size="sm"
                     onClick={() => refInputArquivoAnimal.current?.click()}
-                    className="d-inline-flex align-items-center gap-2 fw-semibold mb-1 bg-white"
+                    className="btn-apia-surface d-inline-flex align-items-center gap-2 fw-semibold mb-1"
                   >
                     <Camera size={16} color="#DE5A3A" />
                     {formularioPet.photoUrl ? 'Alterar / Ajustar no Quadrado' : 'Escolher Foto do Aparelho'}
@@ -1786,10 +1786,10 @@ export const AdminDashboard = () => {
                   />
                   <Button
                     type="button"
-                    variant="outline-dark"
+                    variant="light"
                     size="sm"
                     onClick={() => refInputArquivoEvento.current?.click()}
-                    className="d-inline-flex align-items-center gap-2 fw-semibold bg-white mb-1"
+                    className="btn-apia-surface d-inline-flex align-items-center gap-2 fw-semibold mb-1"
                   >
                     <Camera size={15} color="#DE5A3A" />
                     {formularioEvento.photoUrl ? 'Substituir / Ajustar Foto' : 'Escolher Foto do Aparelho'}
