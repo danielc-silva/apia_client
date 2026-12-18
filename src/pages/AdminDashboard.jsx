@@ -35,6 +35,7 @@ import {
 import { api } from '../services/api.js';
 import { obterIcone, OPCOES_ICONES, ROTULOS_ICONES } from '../utils/icones.js';
 import { reduzirImagem } from '../utils/imagens.js';
+import { normalizarRedirecionamento } from '../utils/redirecionamento.js';
 import { ImageCropperModal } from '../components/ImageCropperModal.jsx';
 import { SharePetModal } from '../components/SharePetModal.jsx';
 import { ShareEventModal } from '../components/ShareEventModal.jsx';
@@ -172,6 +173,7 @@ export const AdminDashboard = () => {
   const [modalCardAberto, setModalCardAberto] = useState(false);
   const [idCardEdicao, setIdCardEdicao] = useState(null);
   const [formularioCard, setFormularioCard] = useState(FORMULARIO_CARD_VAZIO);
+  const [erroCard, setErroCard] = useState('');
   const [imagensPasso, setImagensPasso] = useState([]);
   const [carregandoImagens, setCarregandoImagens] = useState(false);
   const [enviandoImagens, setEnviandoImagens] = useState(false);
@@ -600,6 +602,7 @@ export const AdminDashboard = () => {
   };
 
   const abrirModalCard = (card) => {
+    setErroCard('');
     if (card) {
       setIdCardEdicao(card.id);
       setFormularioCard({
@@ -625,15 +628,48 @@ export const AdminDashboard = () => {
   const salvarCard = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    setErroCard('');
+
+    const tituloLimpo = formularioCard.title.trim();
+    const descricaoLimpa = formularioCard.description.trim();
+    const textoLinkLimpo = formularioCard.linkLabel.trim();
+    const redirecionamentoBruto = formularioCard.linkUrl.trim();
+
+    if (!tituloLimpo) {
+      setErroCard('Preencha o título do card (campo obrigatório).');
+      return;
+    }
+    if (!descricaoLimpa) {
+      setErroCard('Preencha a descrição do card (campo obrigatório).');
+      return;
+    }
+
+    const resultadoLink = normalizarRedirecionamento(redirecionamentoBruto);
+    if (!resultadoLink.valido) {
+      setErroCard(resultadoLink.erro);
+      return;
+    }
+
+    if (resultadoLink.url && !textoLinkLimpo) {
+      setErroCard('Preencha o "Texto do link" para o botão de redirecionamento.');
+      return;
+    }
+
+    if (textoLinkLimpo && !resultadoLink.url && imagensPasso.length === 0) {
+      setErroCard(
+        'Informe o "Redirecionamento" (WhatsApp, site, Insta, e-mail...) ou deixe o "Texto do link" em branco.'
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const dados = {
-        title: formularioCard.title.trim(),
-        description: formularioCard.description.trim(),
+        title: tituloLimpo,
+        description: descricaoLimpa,
         icon: formularioCard.icon,
-        linkLabel: formularioCard.linkLabel.trim(),
-        linkUrl: formularioCard.linkUrl.trim(),
+        linkLabel: textoLinkLimpo,
+        linkUrl: resultadoLink.url,
         sortOrder: Number(formularioCard.sortOrder) || 0,
         isVisible: formularioCard.isVisible,
       };
@@ -647,7 +683,7 @@ export const AdminDashboard = () => {
       setModalCardAberto(false);
       carregarCardsAjuda();
     } catch (erro) {
-      exibirNotificacao(erro.message || 'Erro ao salvar card', 'error');
+      setErroCard(erro.message || 'Erro ao salvar card.');
     } finally {
       setIsSubmitting(false);
     }
@@ -1738,8 +1774,14 @@ export const AdminDashboard = () => {
           </Modal.Title>
         </Modal.Header>
 
-        <Form onSubmit={salvarCard}>
+        <Form onSubmit={salvarCard} noValidate>
           <Modal.Body className="p-4">
+            {erroCard && (
+              <Alert variant="danger" className="py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span>{erroCard}</span>
+              </Alert>
+            )}
             <Form.Group className="mb-3">
               <Form.Label className="small fw-bold">Título *</Form.Label>
               <Form.Control
@@ -1748,7 +1790,10 @@ export const AdminDashboard = () => {
                 maxLength={100}
                 placeholder="Ex: Nota Fiscal Gaúcha"
                 value={formularioCard.title}
-                onChange={(e) => setFormularioCard({ ...formularioCard, title: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, title: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
@@ -1760,7 +1805,10 @@ export const AdminDashboard = () => {
                 required
                 maxLength={1000}
                 value={formularioCard.description}
-                onChange={(e) => setFormularioCard({ ...formularioCard, description: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, description: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
@@ -1777,27 +1825,48 @@ export const AdminDashboard = () => {
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold">Texto do link</Form.Label>
+              <Form.Label className="small fw-bold">
+                Texto do link {formularioCard.linkUrl.trim() ? '*' : ''}
+              </Form.Label>
               <Form.Control
                 type="text"
                 maxLength={80}
-                required={formularioCard.linkUrl.trim() !== ''}
-                placeholder="Ex: Saiba como doar"
+                placeholder="Ex: Chamar no WhatsApp, Acessar site, Baixar PDF..."
                 value={formularioCard.linkLabel}
-                onChange={(e) => setFormularioCard({ ...formularioCard, linkLabel: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, linkLabel: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold">Endereço do link (URL)</Form.Label>
+              <Form.Label className="small fw-bold">
+                Redirecionamento (WhatsApp, sites, Insta, etc.)
+              </Form.Label>
               <Form.Control
                 type="text"
-                placeholder="https://... ou /eventos ou #secao"
+                placeholder="Ex: (54) 99654-6910, @ongapia.oficial, https://..., contato@apia.org.br"
                 value={formularioCard.linkUrl}
-                onChange={(e) => setFormularioCard({ ...formularioCard, linkUrl: e.target.value })}
+                onChange={(e) => {
+                  setFormularioCard({ ...formularioCard, linkUrl: e.target.value });
+                  if (erroCard) setErroCard('');
+                }}
               />
-              <Form.Text className="text-muted">
-                Deixe em branco para um card sem link. Use /eventos para levar ao mural de notícias. Se o card tiver passo a passo em imagens, este link não é usado.
+              {formularioCard.linkUrl.trim() && (() => {
+                const previa = normalizarRedirecionamento(formularioCard.linkUrl);
+                return previa.valido ? (
+                  <div className="small text-success fw-medium mt-1">
+                    ✓ {previa.descricaoPreview}
+                  </div>
+                ) : (
+                  <div className="small text-danger fw-medium mt-1">
+                    {previa.erro}
+                  </div>
+                );
+              })()}
+              <Form.Text className="text-muted d-block mt-1">
+                Aceita número de WhatsApp com DDD, link de site ou arquivo para download (PDF, etc.), @ do Instagram, e-mail ou rota interna (/eventos). Deixe em branco se não quiser botão.
               </Form.Text>
             </Form.Group>
 

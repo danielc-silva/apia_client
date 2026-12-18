@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { obterIcone } from '../utils/icones.js';
+import { ehLinkDownload } from '../utils/redirecionamento.js';
 import { PassoAPassoModal } from '../components/PassoAPassoModal.jsx';
 import bannerComoAjudarApia from '../assets/banner-como-ajudar-apia.png';
 import fotoMiagro from '../assets/miagro-loja.jpg';
@@ -38,6 +39,26 @@ function LinkDoCard({ card, aoAbrirPassos }) {
 
   if (!card.linkUrl || !card.linkLabel) return null;
 
+  if (/^mailto:/i.test(card.linkUrl)) {
+    return (
+      <a href={card.linkUrl} className={CLASSE_LINK_CARD}>
+        {card.linkLabel} &rarr;
+      </a>
+    );
+  }
+  if (ehLinkDownload(card.linkUrl)) {
+    return (
+      <a
+        href={card.linkUrl}
+        download
+        target="_blank"
+        rel="noopener noreferrer"
+        className={CLASSE_LINK_CARD}
+      >
+        {card.linkLabel} &darr;
+      </a>
+    );
+  }
   if (/^https?:\/\//i.test(card.linkUrl)) {
     return (
       <a href={card.linkUrl} target="_blank" rel="noopener noreferrer" className={CLASSE_LINK_CARD}>
